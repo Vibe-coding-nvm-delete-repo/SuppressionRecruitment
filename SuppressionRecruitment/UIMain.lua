@@ -152,27 +152,42 @@ local function MakeLevelInput(panel, key, label, width)
   eb:SetFontObject("ChatFontNormal")
   eb:SetJustifyH("CENTER")
   eb:SetTextInsets(2, 2, 0, 0)
+  local committing = false
   local function commit(self)
-    self:ClearFocus()
-    local v = tonumber(self:GetText())
+    if committing then return end
+    committing = true
+    local raw = (self:GetText() or ""):gsub("%s+", "")
+    local v = tonumber(raw)
+    local set = SuppressionRecruitmentDB.settings
     if v then
       v = math.max(1, math.min(200, math.floor(v)))
-      local set = SuppressionRecruitmentDB.settings
-      if key == "minLevel" and set.maxLevel and v > set.maxLevel then
-        ns.Print(string.format("Min level can't be above Max level (%d). Raise Max first.", set.maxLevel))
-      elseif key == "maxLevel" and set.minLevel and v < set.minLevel then
-        ns.Print(string.format("Max level can't be below Min level (%d). Lower Min first.", set.minLevel))
-      elseif v ~= set[key] then
-        set[key] = v
-        ns.Print(string.format("%s set to %d.", label, v))
+      local oldMin, oldMax = set.minLevel, set.maxLevel
+      if key == "minLevel" then
+        set.minLevel = v
+        if set.maxLevel and v > set.maxLevel then set.maxLevel = v end
+      elseif key == "maxLevel" then
+        set.maxLevel = v
+        if set.minLevel and v < set.minLevel then set.minLevel = v end
+      end
+      if set.minLevel ~= oldMin or set.maxLevel ~= oldMax then
+        ns.Print(string.format("Level range set to %d-%d.", set.minLevel or v, set.maxLevel or v))
       end
     end
-    self:SetText(tostring(SuppressionRecruitmentDB.settings[key] or ""))
+    self:SetText(tostring(set[key] or ""))
+    self:ClearFocus()
+    committing = false
     ns.RefreshUI()
     ns.FlushUI()
   end
+  local function cancel(self)
+    if committing then return end
+    committing = true
+    self:SetText(tostring(SuppressionRecruitmentDB.settings[key] or ""))
+    self:ClearFocus()
+    committing = false
+  end
   eb:SetScript("OnEnterPressed", commit)
-  eb:SetScript("OnEscapePressed", commit)
+  eb:SetScript("OnEscapePressed", cancel)
   eb:SetScript("OnEditFocusLost", commit)
   return eb
 end

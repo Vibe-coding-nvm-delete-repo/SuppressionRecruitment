@@ -10,19 +10,13 @@ local WHITE = { 0.9, 0.9, 0.9 }
 
 local FLOOR = { minLevel = 1, maxLevel = 1, bandSize = 1, whoCapWarning = 1, replyGap = 0, rewhisperMinutes = 0, guildCooldownMinutes = 0 }
 
--- The new value for a field, or nil when it is not a number or breaks the Min / Max order.
+-- The new value for a field, or nil when it is not a number.
+-- For minLevel/maxLevel, auto-matches the sibling bound so setting 60-60 works in either order.
 local function checked(key, text)
-  local v = tonumber(text)
+  local raw = (tostring(text or "")):gsub("%s+", "")
+  local v = tonumber(raw)
   if not v then return nil end
   v = math.max(FLOOR[key] or 0, math.floor(v))
-  local set = SuppressionRecruitmentDB.settings
-  if key == "minLevel" and set.maxLevel and v > set.maxLevel then
-    ns.Print(string.format("Min level can't be above Max level (%d). Raise Max first.", set.maxLevel))
-    return nil
-  elseif key == "maxLevel" and set.minLevel and v < set.minLevel then
-    ns.Print(string.format("Max level can't be below Min level (%d). Lower Min first.", set.minLevel))
-    return nil
-  end
   return v
 end
 
@@ -31,18 +25,48 @@ local function addField(c, key, label, x, y)
   local e = Z.Edit(c.page, 54, 22)
   e:SetMaxLetters(7)
   e:SetPoint("LEFT", l, "RIGHT", 6, 0)
+  local committing = false
   local function commit(self)
-    self:ClearFocus()
+    if committing then return end
+    committing = true
     local v = checked(key, self:GetText())
-    if v and v ~= SuppressionRecruitmentDB.settings[key] then
-      SuppressionRecruitmentDB.settings[key] = v
-      ns.Print(string.format("%s set to %d.", label, v))
+    local set = SuppressionRecruitmentDB.settings
+    if v then
+      if key == "minLevel" then
+        local oldMin, oldMax = set.minLevel, set.maxLevel
+        set.minLevel = v
+        if set.maxLevel and v > set.maxLevel then set.maxLevel = v end
+        if set.minLevel ~= oldMin or set.maxLevel ~= oldMax then
+          ns.Print(string.format("Level range set to %d-%d.", set.minLevel, set.maxLevel or v))
+        end
+      elseif key == "maxLevel" then
+        local oldMin, oldMax = set.minLevel, set.maxLevel
+        set.maxLevel = v
+        if set.minLevel and v < set.minLevel then set.minLevel = v end
+        if set.minLevel ~= oldMin or set.maxLevel ~= oldMax then
+          ns.Print(string.format("Level range set to %d-%d.", set.minLevel or v, set.maxLevel))
+        end
+      elseif v ~= set[key] then
+        set[key] = v
+        ns.Print(string.format("%s set to %d.", label, v))
+      end
     end
-    self:SetText(tostring(SuppressionRecruitmentDB.settings[key]))
+    self:SetText(tostring(set[key]))
+    if key == "minLevel" and c.fields and c.fields.maxLevel then c.fields.maxLevel:SetText(tostring(set.maxLevel)) end
+    if key == "maxLevel" and c.fields and c.fields.minLevel then c.fields.minLevel:SetText(tostring(set.minLevel)) end
+    self:ClearFocus()
+    committing = false
     c.preview()
     ns.RefreshUI()
   end
-  e:SetScript("OnEscapePressed", commit)
+  local function cancel(self)
+    if committing then return end
+    committing = true
+    self:SetText(tostring(SuppressionRecruitmentDB.settings[key] or ""))
+    self:ClearFocus()
+    committing = false
+  end
+  e:SetScript("OnEscapePressed", cancel)
   e:SetScript("OnEnterPressed", commit)
   c.fields[key] = e
 end
