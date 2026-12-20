@@ -18,7 +18,7 @@ ns.COMMAND_HELP = {
   probe = "print API availability on this client",
   dumpwho = "dump the raw Who fields for entry 1",
   export = "dump every contact to a copyable window",
-  stats = "open the Stats tab; prints per-template sent / replied / funded",
+  stats = "open the Stats tab; prints per-template sent / replied / recruited",
   perf = "measure how long a full redraw takes",
   template = "reset the message, or set it: /sr template Hi {name}!",
   pause = "stop sending",
@@ -109,7 +109,7 @@ function C.stats()
   local active = SuppressionRecruitmentDB.settings.activeTemplate
   ns.Print("Per-template results:")
   for _, r in ipairs(rows) do
-    ns.Print(string.format("  %s%s: %d sent, %d replied (%.0f%%), %d funded (%.0f%%)",
+    ns.Print(string.format("  %s%s: %d sent, %d replied (%.0f%%), %d recruited (%.0f%%)",
       (r.name == active) and "> " or "  ", ns.Sanitize(r.name),
       r.sent, r.replied, r.replyRate, r.funded, r.fundRate))
   end

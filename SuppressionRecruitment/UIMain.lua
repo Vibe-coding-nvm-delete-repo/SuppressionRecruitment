@@ -49,7 +49,7 @@ local function MainHeader(f)
       local st = ns.Stats()
       local fn = st.funnel
       local gpr = fn.replied > 0 and math.floor(fn.gold / fn.replied) or 0
-      GameTooltip:AddLine(string.format("Gold/reply: %s   Items: %d   Funded: %d", ns.Coins(gpr), fn.items or 0, fn.funded or 0), 0.85, 0.85, 0.88)
+      GameTooltip:AddLine(string.format("Gold/reply: %s   Items: %d   Recruited: %d", ns.Coins(gpr), fn.items or 0, fn.funded or 0), 0.85, 0.85, 0.88)
     end
     GameTooltip:AddLine("Click to open Analytics & Cohorts.", 0.36, 0.78, 1)
     GameTooltip:Show()

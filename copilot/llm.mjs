@@ -57,35 +57,35 @@ export function fallbackReply(sender, text, config) {
     return { reply: "all good no worries, gl out there!", intent, skip: true, source: "fallback" };
   }
   if (intent === "invite") {
-    return { reply: `tysm!! inv sent, im ${loc}`, intent, skip: false, source: "fallback" };
+    return { reply: `awesome! guild inv sent, im ${loc}`, intent, skip: false, source: "fallback" };
   }
   if (intent === "location") {
-    return { reply: `tysm! im ${loc}, can i inv u so u can see me?`, intent, skip: false, source: "fallback" };
+    return { reply: `hey! im ${loc}, happy to answer any guild questions or send an inv!`, intent, skip: false, source: "fallback" };
   }
   if (intent === "trade") {
-    return { reply: "tysm!! youre literally the best, appreciate it so much!", intent, skip: false, source: "fallback" };
+    return { reply: "awesome, thanks for joining us! welcome aboard!", intent, skip: false, source: "fallback" };
   }
   if (intent === "amount") {
-    return { reply: "honestly even a couple silver or a spare bag helps a ton, tysm!", intent, skip: false, source: "fallback" };
+    return { reply: "all classes welcome! chill group running dungeons and raids, happy to inv u!", intent, skip: false, source: "fallback" };
   }
-  return { reply: `haha tysm ${shortName(sender)}! im ${loc} if u have a sec`, intent, skip: false, source: "fallback" };
+  return { reply: `hey ${shortName(sender)}! im ${loc} if u want an inv or have questions`, intent, skip: false, source: "fallback" };
 }
 
 export function buildMessages(sender, history, config) {
   const loc = (config.location || "right outside the Stormwind AH steps").trim();
-  const persona = (config.persona || "Friendly brand-new WoW Classic player trying to get their first bags and wand. Casual lowercase gamer style (like 'tysm', 'im', 'u', 'haha'). Warm, appreciative, never pushy.").trim();
+  const persona = (config.persona || "Friendly WoW Classic guild recruiter looking for chill leveling and raid teammates. Casual lowercase gamer style (like 'hey', 'im', 'u', 'haha'). Warm, welcoming, never pushy.").trim();
 
   const system = [
-    "You are drafting a single WoW in-game whisper reply for a human player to copy-paste.",
+    "You are drafting a single WoW in-game whisper reply for a human guild recruiter to copy-paste.",
     `Persona: ${persona}`,
     `Current character location: ${loc}.`,
     "Strict rules:",
     "- Output ONLY the exact whisper text to send. No quotes, no explanations, no prefixes.",
     "- Keep it 1 short sentence (6 to 22 words, strictly under 200 characters).",
     "- Sound 100% like a real casual WoW player, never robotic or formal, never say you are an AI.",
-    "- If they ask where you are, give your exact current location and offer a party invite.",
-    "- If they say no / hostile / broke, reply politely in 3-5 words like 'all good gl out there!'.",
-    "- If they already sent gold/mail or traded, thank them warmly.",
+    "- If they ask where you are, give your exact current location and offer a guild invite.",
+    "- If they say no / hostile / not interested, reply politely in 3-5 words like 'all good gl out there!'.",
+    "- If they say yes or want an invite, welcome them warmly.",
   ].join("\n");
 
   const msgs = [{ role: "system", content: system }];

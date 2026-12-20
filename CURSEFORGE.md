@@ -7,7 +7,7 @@ Suppression Recruitment runs `/who` scans in zones you choose and keeps a contac
 ## Features
 
 - **Zone scans**, run one `/who` slice at a time across the zones you tick. Add a zone while standing in it.
-- **Contact pipeline**, move people through Queued, Contacted, Replied, Funded and Archived as conversations progress.
+- **Contact pipeline**, move people through Queued, Contacted, Replied, Recruited and Archived as conversations progress.
 - **Message history**, keep a full history for each person, with timestamps.
 - **Whispers you approve**, send one at a time with a click. With One-click send off, load the message into chat and press Enter.
 - **Mail at a mailbox**, use separate subject and body templates to mail the next queued person or a selected contact.

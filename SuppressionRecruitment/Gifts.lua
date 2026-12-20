@@ -188,7 +188,7 @@ function ns.TradeCompleted()
   else summary = itemTxt end
 
   ns.PushHistory(c, "in", "[trade] " .. summary)
-  ns.Print(string.format("|cffffd100%s traded you %s — marked Funded!|r", tostring(c.name), summary))
+  ns.Print(string.format("|cffffd100%s traded you %s — marked Recruited!|r", tostring(c.name), summary))
   -- Optional: auto-leave a 2-person party containing only you and the trader (never touches dungeons/raids)
   if SuppressionRecruitmentDB and SuppressionRecruitmentDB.settings and SuppressionRecruitmentDB.settings.postTradeAutoLeave
      and ns.IsTwoManPartyWith and ns.IsTwoManPartyWith(c)

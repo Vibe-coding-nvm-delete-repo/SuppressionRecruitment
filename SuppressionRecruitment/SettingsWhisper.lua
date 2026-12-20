@@ -132,7 +132,7 @@ local function refreshStats(c)
   for i, r in ipairs(rows) do
     if i > 4 then break end
     local mark = (r.name == active) and "|cff5cc8ff>|r " or "  "
-    lines[#lines + 1] = string.format("%s%s: %d sent, %d replied (%.0f%%), %d funded (%.0f%%)",
+    lines[#lines + 1] = string.format("%s%s: %d sent, %d replied (%.0f%%), %d recruited (%.0f%%)",
       mark, Sanitize(r.name), r.sent, r.replied, r.replyRate, r.funded, r.fundRate)
   end
   if #rows > 4 then
@@ -209,7 +209,7 @@ function ns.SettingsWhisper(page)
   S.Label(page, "Results by template", 0, 340, ACCENT)
   c.statsText = S.Note(page, "", 4, 360, 516, { 0.8, 0.8, 0.82 })
   c.box:SetScript("OnTextChanged", function(self) onTyped(c, self) end)
-  -- Off by default: strangers who whisper first (group leaders, guildmates, friends) are not begging leads.
+  -- Off by default: strangers who whisper first (group leaders, guildmates, friends) are not recruitment leads.
   c.track = Z.Check(page, "Add people who whisper you first to Replied (never friends, guild, group or anyone you whispered)",
     function() return SuppressionRecruitmentDB.settings.trackUnknownWhispers end,
     function(v) SuppressionRecruitmentDB.settings.trackUnknownWhispers = v and true or false end)

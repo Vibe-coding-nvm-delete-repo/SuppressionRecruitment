@@ -1,4 +1,4 @@
--- WoW client stub for BegBuddy. Frames keep their shown state, text, scale, scripts and checked state;
+-- WoW client stub for Suppression Recruitment. Frames keep their shown state, text, scale, scripts and checked state;
 -- any other CamelCase call returns the frame, so UI code runs end to end. Each spec calls Reset().
 
 PRINTS = {}
@@ -73,7 +73,7 @@ Settings = {
   OpenToCategory = function(id) OPENED = id end,
 }
 
--- Client API BegBuddy reads
+-- Client API Suppression Recruitment reads
 function GetTime() return NOW end
 function UnitName() return "Zip" end
 function GetRealmName() return "Realm" end
@@ -120,7 +120,7 @@ function OpenSettings()
   ZipUIOptions.scripts.OnShow(ZipUIOptions)
 end
 
--- Build one of BegBuddy's settings pages the way the Zip settings home does. Returns the page frame.
+-- Build one of Suppression Recruitment's settings pages the way the Zip settings home does. Returns the page frame.
 function BuildPage(key)
   local page = CreateFrame("Frame")
   ZipUI.Hub.byKey["suppressionrecruitment/" .. key].Build(page)

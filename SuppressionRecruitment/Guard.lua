@@ -11,7 +11,7 @@ local function ClosedReason(contact, status)
     return "That one is closed out."
   end
   if status == ns.STATUS.FUNDED then
-    return "They already funded you."
+    return "They already joined / were recruited."
   end
 end
 

@@ -44,7 +44,7 @@ end
 ----------------------------------------------------------------------
 
 -- SendMail sends whatever is sitting in the Send Mail tab as well: items in
--- the attachment slots, gold, or a cash-on-delivery charge. A begging mail
+-- the attachment slots, gold, or a cash-on-delivery charge. A recruitment mail
 -- must never carry any of that, so refuse while any of it is set.
 local function SendFormIsClean()
   local maxSlots = tonumber(ATTACHMENTS_MAX_SEND) or 12

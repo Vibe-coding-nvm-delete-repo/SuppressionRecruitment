@@ -19,7 +19,7 @@ const WOW_FLAVORS = ["_forever_", "_classic_era_", "_classic_beta_", "_anniversa
 export function loadLocalConfig(configPath = LOCAL_CONFIG_PATH) {
   const defaults = {
     location: "right outside the Stormwind AH steps",
-    persona: "Friendly brand-new WoW Classic player trying to get their first bags and wand. Casual lowercase gamer style ('tysm', 'im', 'u', 'haha'). Warm, appreciative, never pushy.",
+    persona: "Friendly WoW Classic guild recruiter looking for chill leveling and raid teammates. Casual lowercase gamer style ('hey', 'im', 'u', 'haha'). Warm, welcoming, never pushy.",
     autoCopy: true,
     preset: "cf-llama-fast",
     provider: "cloudflare",

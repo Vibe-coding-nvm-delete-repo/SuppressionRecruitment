@@ -141,7 +141,7 @@ local function refreshStats(c)
     local mark = (r.name == active) and "|cffffd100>|r " or "  "
     lines[#lines + 1] = string.format("%s%s: %d sent, %s, %s", mark, Sanitize(r.name), r.sent,
       ns.StatusText("replied", string.format("%d replied (%.0f%%)", r.replied, r.replyRate)),
-      ns.StatusText("funded", string.format("%d funded (%.0f%%)", r.funded, r.fundRate)))
+      ns.StatusText("funded", string.format("%d recruited (%.0f%%)", r.funded, r.fundRate)))
   end
   if #lines == 0 then lines[1] = "|cff8f8f96No mail sent yet.|r" end
   c.statsText:SetText(table.concat(lines, "\n"))

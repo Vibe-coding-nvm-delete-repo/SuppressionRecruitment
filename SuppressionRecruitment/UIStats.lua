@@ -62,7 +62,7 @@ local STAGE_WORD = { replied = "replied", funded = "recruited" }
 local function FunnelLines(st)
   local fn = st.funnel
   local word = STAGE_WORD[st.stage] or ("sent " .. Short(st.goldMin) .. " or more")
-  local l1 = string.format("%sFound|r %d   >   %sAsked|r %d (%s of found)   >   %sReplied|r %d (%s of asked)   >   %sFunded|r %d (%s of replied)",
+  local l1 = string.format("%sFound|r %d   >   %sAsked|r %d (%s of found)   >   %sReplied|r %d (%s of asked)   >   %sRecruited|r %d (%s of replied)",
     "|cffd8d8dc", fn.found, "|cff5cc8ff", fn.asked, Pct(fn.asked, fn.found),
     "|cff7fe07f", fn.replied, Pct(fn.replied, fn.asked), GOLD_HEX, fn.funded, Pct(fn.funded, fn.replied))
   local avg = fn.funders > 0 and (fn.gold / fn.funders) or 0

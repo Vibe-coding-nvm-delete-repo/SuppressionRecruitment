@@ -76,7 +76,7 @@ check("then it is free again", NS.CanWhisper(bob) == true)
 Fire("CHAT_MSG_WHISPER_INFORM", "Hi", "Bob")
 allowed, why = NS.CanWhisper(bob)
 check("the re-whisper wait starts on a confirmed send", not allowed and why:find("Wait another", 1, true) ~= nil)
-for status, words in pairs({ replied = "already replied", declined = "closed out", blocked = "closed out", funded = "funded" }) do
+for status, words in pairs({ replied = "already replied", declined = "closed out", blocked = "closed out", funded = "recruited" }) do
   bob.status = status
   allowed, why = NS.CanWhisper(bob)
   check("a " .. status .. " name gets no opener", not allowed and why:find(words, 1, true) ~= nil)

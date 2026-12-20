@@ -496,7 +496,7 @@ local function ShortKey(name)
 end
 
 -- True for people the player already knows: friends, guild members, the group, and anyone they whispered
--- themselves in the last half hour (a group leader answering a GroupBoard whisper, say). Never begging leads.
+-- themselves in the last half hour (a group leader answering a GroupBoard whisper, say). Never recruitment leads.
 -- Each check is a client call that may be missing; a missing one just says no.
 local function Asks(fn, arg) return type(fn) == "function" and fn(arg) and true or false end
 

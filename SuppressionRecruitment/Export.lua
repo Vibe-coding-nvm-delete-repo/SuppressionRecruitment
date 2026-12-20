@@ -48,7 +48,7 @@ local function AddContacts(lines)
 end
 
 local function StatsLine(t)
-  return string.format("%s: %d sent, %d replied, %d funded",
+  return string.format("%s: %d sent, %d replied, %d recruited",
     tostring(t.name), tonumber(t.sent) or 0,
     tonumber(t.replied) or 0, tonumber(t.funded) or 0)
 end

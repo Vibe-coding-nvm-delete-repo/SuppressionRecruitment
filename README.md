@@ -96,7 +96,7 @@ early. The zone being scanned is marked `< scanning now`.
 ### The Stats tab
 
 The **Stats** tab (right of Blocked, or `/sr stats`) shows what is working. At the top, pick what counts as
-success: **Replied**, **Funded**, or **Gold** of at least an amount (click Gold again to step the amount). Under it
+success: **Replied**, **Recruited**, or **Gold** of at least an amount (click Gold again to step the amount). Under it
 is the funnel, with how much gold and how many items came back, the average gift, gold per ask, and the median time to
 a reply. Then pick a breakdown (template, class, level, zone, time of day, day, whisper or mail, ask number) and click a
 heading to sort. A row marked * has fewer asks than "Trust after N asks" and sorts last when you sort by a rate.
@@ -125,7 +125,7 @@ Six tabs:
   means, and warns when a message is long enough to scroll out of view.
 - **Mail** - the mail templates, separate from the whisper ones: a **Subject** (64 characters) and
   a **Body** (500 characters, Enter makes a new line). Several named templates, each with its own
-  sent / replied / funded results. `{name}` and `{level}` go into whichever box you clicked last.
+  sent / replied / recruited results. `{name}` and `{level}` go into whichever box you clicked last.
   A preview shows the subject in gold and the body as it will arrive. **Open with mailbox** (on by
   default) opens the Suppression Recruitment window when you open a mailbox.
 - **Scan** - your level ranges and the numbers behind them.
@@ -176,12 +176,12 @@ dead. It is gone.
 5. If they reply, the card moves to **Replied** and gets a red `new` marker.
 6. Type in the box at the bottom of the detail pane and press Enter to reply.
 7. **History** opens the full conversation with timestamps in its own window.
-   People in Replied or Funded also get **Invite** (party invite) and **Add friend**.
+   People in Replied or Recruited also get **Invite** (party invite), **Guild Invite**, and **Add friend**.
    **Leave group**, top right of the window, gets you out of the party or raid in one
    click (`/sr leave` does the same).
    Closing someone out, or sending their whisper, selects the next name in that tab.
-8. **Funded** / **Archive** / **Not interested** / **Block** close it out. Declined, blocked and
-   funded names are never re-queued by a later scan.
+8. **Recruited** / **Archive** / **Not interested** / **Block** close it out. Declined, blocked and
+   recruited names are never re-queued by a later scan.
 
 `{name}` and `{level}` in the template are swapped in at load time.
 
@@ -231,7 +231,7 @@ Open any mailbox and the window switches to mail by itself (the header button sa
 - Each mail costs postage (30 copper). The hint line shows the postage and how many more mails
   your gold covers, and how the last mail went.
 - If the Send Mail tab has an item, gold or a cash-on-delivery charge in it, Suppression Recruitment refuses to
-  send, because the game would attach it to the begging mail.
+  send, because the game would attach it to the recruitment mail.
 - A sent mail moves the person from **Queued** to **Contacted**, so they drop off the Queued list
   and Mail next goes to the next name.
 - If the recipient can never get mail (no such name, other faction, self-found, other realm),
@@ -242,7 +242,7 @@ Open any mailbox and the window switches to mail by itself (the header button sa
 - Any other failure is logged in the history, counts towards the three-warnings pause, and the
   next click moves on to the next person.
 - When you open the inbox, mail from anyone you mailed is read from the headers only (nothing is
-  marked read): gold moves them to **Funded**, a plain reply to **Replied**, both with the `new`
+  marked read): gold moves them to **Recruited**, a plain reply to **Replied**, both with the `new`
   marker.
 - Click the header button to send whispers instead while the mailbox is open. Closing and
   reopening the mailbox goes back to mail.
@@ -295,7 +295,7 @@ button and there will not be one.
 **Sends are guarded, not just paced.** The row whisper button only appears where sending is
 actually safe: never for somebody who already replied or has been closed out, and not again for
 somebody contacted inside the re-whisper cooldown (`Do not re-whisper the same person for`,
-default 30 minutes). Rapid fire makes double-sends easy, and a stranger receiving the same beg
+default 30 minutes). Rapid fire makes double-sends easy, and a stranger receiving the same recruitment message
 twice is the thing that gets reported.
 
 **Your own `/who` still works.** Scans keep the Who results going to the Who list (switched off, a

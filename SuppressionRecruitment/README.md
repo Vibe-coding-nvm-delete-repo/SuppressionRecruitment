@@ -1,4 +1,4 @@
-# BegBuddy
+# Suppression Recruitment
 
 An assisted `/who` scanner and outreach CRM for **WoW Classic Hardcore** (Classic Era client, interface `11509`)
 and **World of Warcraft: Forever** (beta, interface `16001`). One copy of the folder works on both.
@@ -15,16 +15,16 @@ person. Nothing is recorded as "contacted" until the client confirms the whisper
 
 ## Install
 
-Clone or download this repository and run `.\Install-BegBuddy.ps1`, or copy the `BegBuddy/` folder into your WoW AddOns folder:
+Clone or download this repository and run `.\Install-SuppressionRecruitment.ps1`, or copy the `SuppressionRecruitment/` folder into your WoW AddOns folder:
 
 | Game | AddOns folder |
 |---|---|
-| Classic Era / Hardcore | `World of Warcraft\_classic_era_\Interface\AddOns\BegBuddy\` |
-| WoW Forever | `World of Warcraft\_forever_\Interface\AddOns\BegBuddy\` |
-| Classic Beta | `World of Warcraft\_classic_beta_\Interface\AddOns\BegBuddy\` |
+| Classic Era / Hardcore | `World of Warcraft\_classic_era_\Interface\AddOns\SuppressionRecruitment\` |
+| WoW Forever | `World of Warcraft\_forever_\Interface\AddOns\SuppressionRecruitment\` |
+| Classic Beta | `World of Warcraft\_classic_beta_\Interface\AddOns\SuppressionRecruitment\` |
 
 ```powershell
-.\Install-BegBuddy.ps1
+.\Install-SuppressionRecruitment.ps1
 ```
 
 Restart the client, or `/reload` if it was already running.
@@ -38,7 +38,7 @@ node run.js
 node ..\copilot\test-copilot.mjs
 ```
 
-### BegBuddy Copilot (AI Reply Helper)
+### Suppression Recruitment Copilot (AI Reply Helper)
 
 An optional, safe human-in-the-loop companion app that watches WoW's built-in `/chatlog` (`WoWChatLog.txt`), drafts natural replies via **Cloudflare Workers AI** (default: `@cf/meta/llama-3.1-8b-instruct-fp8-fast` — **~5,900 FREE replies/day** inside Cloudflare's 10,000 free daily Neurons, plus Gemma 4 26B, Granite 4 Micro, and DeepSeek presets), and auto-copies the newest reply to your clipboard so you just press **`R` → `Ctrl+V` → `Enter`** in WoW. Never touches WoW memory or injects keystrokes.
 
@@ -46,7 +46,7 @@ An optional, safe human-in-the-loop companion app that watches WoW's built-in `/
 .\Start-Copilot.ps1
 ```
 
-Or double-click **`BegBuddy Copilot.bat`**, click **`AI Copilot`** in BegBuddy's top bar once to turn on `/chatlog`, and paste your Cloudflare Workers AI token in the corner HUD (saved locally in gitignored `copilot/config.local.json`).
+Or double-click **`Suppression Recruitment Copilot.bat`**, click **`AI Copilot`** in Suppression Recruitment's top bar once to turn on `/chatlog`, and paste your Cloudflare Workers AI token in the corner HUD (saved locally in gitignored `copilot/config.local.json`).
 
 ### Template Variables
 
@@ -62,22 +62,22 @@ Whisper and Mail templates support 16 variables (with automatic whitespace clean
 
 | Command | Effect |
 |---|---|
-| `/beg` | open or close the window |
-| `/beg scan` | run the next `/who` slice |
-| `/beg addzone` | add (and tick) the zone you are standing in, if it is not already listed |
-| `/beg nextzone` | move the scan on to the next ticked zone |
-| `/beg mail` | at an open mailbox, mail the top person in Queued |
-| `/beg reset` | restart the slice plan for the zone being scanned |
-| `/beg settings` | open settings |
-| `/beg probe` | print which APIs exist on your client |
-| `/beg pause` / `/beg resume` | stop / allow sending |
-| `/beg save` | ask the client to write SavedVariables |
-| `/beg template` | reset the message to the default |
-| `/beg template <text>` | set the message directly |
-| `/beg dumpwho` | dump the raw Who fields for entry 1 |
-| `/beg export` | dump every contact to a copyable window (backup) |
-| `/beg clear` | move everyone in Queued to Archived (no prompt) |
-| `/beg wipe confirm` | delete all data (the same as **Clear all**; your quick messages and saved profiles are kept) |
+| `/sr` | open or close the window |
+| `/sr scan` | run the next `/who` slice |
+| `/sr addzone` | add (and tick) the zone you are standing in, if it is not already listed |
+| `/sr nextzone` | move the scan on to the next ticked zone |
+| `/sr mail` | at an open mailbox, mail the top person in Queued |
+| `/sr reset` | restart the slice plan for the zone being scanned |
+| `/sr settings` | open settings |
+| `/sr probe` | print which APIs exist on your client |
+| `/sr pause` / `/sr resume` | stop / allow sending |
+| `/sr save` | ask the client to write SavedVariables |
+| `/sr template` | reset the message to the default |
+| `/sr template <text>` | set the message directly |
+| `/sr dumpwho` | dump the raw Who fields for entry 1 |
+| `/sr export` | dump every contact to a copyable window (backup) |
+| `/sr clear` | move everyone in Queued to Archived (no prompt) |
+| `/sr wipe confirm` | delete all data (the same as **Clear all**; your quick messages and saved profiles are kept) |
 
 ### Picking zones
 
@@ -93,7 +93,7 @@ early. The zone being scanned is marked `< scanning now`.
 
 ### The Stats tab
 
-The **Stats** tab (right of Blocked, or `/beg stats`) shows what is working. At the top, pick what counts as
+The **Stats** tab (right of Blocked, or `/sr stats`) shows what is working. At the top, pick what counts as
 success: **Replied**, **Funded**, or **Gold** of at least an amount (click Gold again to step the amount). Under it
 is the funnel, with how much gold and how many items came back, the average gift, gold per ask, and the median time to
 a reply. Then pick a breakdown (template, class, level, zone, time of day, day, whisper or mail, ask number) and click a
@@ -125,7 +125,7 @@ Six tabs:
   a **Body** (500 characters, Enter makes a new line). Several named templates, each with its own
   sent / replied / funded results. `{name}` and `{level}` go into whichever box you clicked last.
   A preview shows the subject in gold and the body as it will arrive. **Open with mailbox** (on by
-  default) opens the BegBuddy window when you open a mailbox.
+  default) opens the Suppression Recruitment window when you open a mailbox.
 - **Scan** - your level ranges and the numbers behind them.
 - **Quick messages** - the one-click whispers (see below). Edit the text (saves as you type), **Hide** or
   **Show**, move with **Up** / **Down**, **Delete**, or type a new one and press Enter or **Add**. Up to 24.
@@ -164,7 +164,7 @@ dead. It is gone.
 ### The loop
 
 1. Stand in a city, click **Add this zone** (or pick one from the dropdown).
-2. Click **Scan next slice** (or `/beg scan`) as many times as you like. Each click runs one
+2. Click **Scan next slice** (or `/sr scan`) as many times as you like. Each click runs one
    `/who` and adds only people you do not already have, so the list keeps growing past 50,
    100 and on with no ceiling. After the last band it starts a new pass by itself to catch
    people who logged in since.
@@ -176,7 +176,7 @@ dead. It is gone.
 7. **History** opens the full conversation with timestamps in its own window.
    People in Replied or Funded also get **Invite** (party invite) and **Add friend**.
    **Leave group**, top right of the window, gets you out of the party or raid in one
-   click (`/beg leave` does the same).
+   click (`/sr leave` does the same).
    Closing someone out, or sending their whisper, selects the next name in that tab.
 8. **Funded** / **Archive** / **Not interested** / **Block** close it out. Declined, blocked and
    funded names are never re-queued by a later scan.
@@ -210,7 +210,7 @@ Sorry, I can't right now. / No thanks, I'm good! / What do you need? Change any 
 Two buttons at the bottom right:
 
 - **Clear** moves everyone in Queued to Archived (after a prompt). Nothing else changes.
-- **Clear all** deletes everything BegBuddy saved: every list, history, counter and player record, the
+- **Clear all** deletes everything Suppression Recruitment saved: every list, history, counter and player record, the
   templates and their results, scan progress, zones and settings. **It cannot be undone**, so the first
   click only turns the button to **Click again to confirm** and the second click does it. The window
   refreshes at once. Your **quick messages**, the window's place and the saved profiles (shared by the Zip addons) are kept. Hover the button for the
@@ -228,15 +228,15 @@ Open any mailbox and the window switches to mail by itself (the header button sa
   online or not.
 - Each mail costs postage (30 copper). The hint line shows the postage and how many more mails
   your gold covers, and how the last mail went.
-- If the Send Mail tab has an item, gold or a cash-on-delivery charge in it, BegBuddy refuses to
-  send, because the game would attach it to the begging mail.
+- If the Send Mail tab has an item, gold or a cash-on-delivery charge in it, Suppression Recruitment refuses to
+  send, because the game would attach it to the recruitment mail.
 - A sent mail moves the person from **Queued** to **Contacted**, so they drop off the Queued list
   and Mail next goes to the next name.
 - If the recipient can never get mail (no such name, other faction, self-found, other realm),
   they are archived with "cannot be mailed" and the reason.
 - If the limit is on your side (the game's cap on how many different people you can mail,
   friends-or-guild-only mail, or a self-found sender), sending pauses with the reason and the
-  person stays in Queued. `/beg resume` when you are ready.
+  person stays in Queued. `/sr resume` when you are ready.
 - Any other failure is logged in the history, counts towards the three-warnings pause, and the
   next click moves on to the next person.
 - When you open the inbox, mail from anyone you mailed is read from the headers only (nothing is
@@ -255,11 +255,11 @@ fire off another batch with **Mail next**.
 Because the Forever client is in beta, verify in this order. Each step isolates one layer, so if
 something fails you know exactly which API moved.
 
-1. **`/beg`** - window opens. If not, the LUA error names the line.
-2. **`/beg probe`** - should print `function` for `SendWho`, `GetWhoInfo`, `GetNumWhoResults`,
+1. **`/sr`** - window opens. If not, the LUA error names the line.
+2. **`/sr probe`** - should print `function` for `SendWho`, `GetWhoInfo`, `GetNumWhoResults`,
    `SendChatMessage`, `Ambiguate`, `C_Map.GetMapInfo`, `GetRealZoneText`.
    Anything printing `nil` is an API this beta moved; tell me which one.
-3. **`/beg addzone`** in a city - the zone appears in the dropdown. If the dropdown looks empty,
+3. **`/sr addzone`** in a city - the zone appears in the dropdown. If the dropdown looks empty,
    hit **Find cities**, or type a zone in settings.
 4. **Click Scan next slice once.** Watch chat for the `Scanning ... [z-"..."]` line, then
    `Slice 1: N result(s), M new name(s)`.
@@ -293,7 +293,7 @@ button and there will not be one.
 **Sends are guarded, not just paced.** The row whisper button only appears where sending is
 actually safe: never for somebody who already replied or has been closed out, and not again for
 somebody contacted inside the re-whisper cooldown (`Do not re-whisper the same person for`,
-default 30 minutes). Rapid fire makes double-sends easy, and a stranger receiving the same beg
+default 30 minutes). Rapid fire makes double-sends easy, and a stranger receiving the same message
 twice is the thing that gets reported.
 
 **Your own `/who` still works.** Scans keep the Who results going to the Who list (switched off, a
@@ -316,7 +316,7 @@ Three such warnings inside a minute trips an automatic pause.
   tab will under-count, and there is no fix - only the fact that a name you already contacted
   stays in Contacted rather than returning to Queued, so you will not re-whisper them.
 - **SavedVariables only write on exit, `/reload`, or logout.** A client crash loses the session.
-  `/beg save` calls `C_AddOns.SaveAddOnsData` if this client has it, and otherwise says so.
+  `/sr save` calls `C_AddOns.SaveAddOnsData` if this client has it, and otherwise says so.
 - **Same-name players on connected realms.** The key keeps the realm suffix when the Who list
   provides one, so two different Bobs stay separate. If this client returns bare names, they
   cannot be told apart.
@@ -341,7 +341,7 @@ Three such warnings inside a minute trips an automatic pause.
 
 | File | Role |
 |---|---|
-| `BegBuddy.toc` | interfaces `11509` (Hardcore) and `16001` (Forever), SavedVariables `BegDB` |
+| `SuppressionRecruitment.toc` | interfaces `11509` (Hardcore) and `16001` (Forever), SavedVariables `SuppressionRecruitmentDB` (auto-migrates once from `BegDB`) |
 | `Core.lua` | namespace, defaults, database, zone picks, boot events |
 | `Classes.lua` | class names, tokens and colours |
 | `Contacts.lua` | contact lookup, status changes, counts, sorting |
