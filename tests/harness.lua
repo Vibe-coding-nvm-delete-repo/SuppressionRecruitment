@@ -96,20 +96,21 @@ function Fire(event, ...)
   end
 end
 
--- A fresh client with the addon loaded the way the game does it. savedVars becomes BegDB (nil = a new account).
-function Reset(savedVars)
+-- A fresh client with the addon loaded the way the game does it. savedVars becomes SuppressionRecruitmentDB (nil = a new account).
+function Reset(savedVars, legacyBegDB)
   FRAMES, PRINTS = {}, {}
   NOW, SENT_WHO = 1000, nil
   UIParent, GameTooltip = newFrame(), newFrame()
   SlashCmdList, UISpecialFrames, StaticPopupDialogs = {}, {}, {}
   ZipUI, ZipKitHub, ZipUIOptions, OPENED = nil, nil, nil, nil -- a fresh ZipUI too, or its copy would skip itself
-  BegBuddyFrame, BegBuddyPopout, BegBuddyCopy = nil, nil, nil
-  BegDB = savedVars
+  SuppressionRecruitmentFrame, SuppressionRecruitmentPopout, SuppressionRecruitmentCopy = nil, nil, nil
+  SuppressionRecruitmentDB = savedVars
+  BegDB = legacyBegDB
   NS = {}
   for name in TOC_FILES:gmatch("[^,]+") do
-    assert(load(_G["SRC_" .. name], name .. ".lua"))("BegBuddy", NS)
+    assert(load(_G["SRC_" .. name], name .. ".lua"))("SuppressionRecruitment", NS)
   end
-  Fire("ADDON_LOADED", "BegBuddy")
+  Fire("ADDON_LOADED", "SuppressionRecruitment")
   Fire("PLAYER_LOGIN")
 end
 
@@ -122,7 +123,7 @@ end
 -- Build one of BegBuddy's settings pages the way the Zip settings home does. Returns the page frame.
 function BuildPage(key)
   local page = CreateFrame("Frame")
-  ZipUI.Hub.byKey["begbuddy/" .. key].Build(page)
+  ZipUI.Hub.byKey["suppressionrecruitment/" .. key].Build(page)
   return page
 end
 

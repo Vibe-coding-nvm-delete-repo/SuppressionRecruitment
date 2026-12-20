@@ -1,4 +1,4 @@
-// BegBuddy Copilot — WoWChatLog.txt parser & whisper sanitizer
+// Suppression Recruitment Copilot — WoWChatLog.txt parser & whisper sanitizer
 // Supports WoW Classic Era, Hardcore, and WoW Forever (including spaces in character names).
 
 // Matches timestamps like:

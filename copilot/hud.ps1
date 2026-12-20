@@ -1,4 +1,4 @@
-﻿# BegBuddy Copilot — Native Windows Always-On-Top WPF HUD
+﻿# Suppression Recruitment Copilot — Native Windows Always-On-Top WPF HUD
 # Floats cleanly in the corner over Borderless WoW. Never touches WoW or injects keys.
 param([int]$Port = 4789)
 
@@ -9,7 +9,7 @@ $baseUrl = "http://127.0.0.1:$Port"
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="BegBuddy Copilot" Width="430" Height="590"
+        Title="Suppression Recruitment Copilot" Width="430" Height="590"
         Topmost="True" WindowStartupLocation="Manual" Left="40" Top="40"
         Background="#111216" Foreground="#E6E6EB" ResizeMode="CanResizeWithGrip">
   <Grid Margin="10">
@@ -25,7 +25,7 @@ $baseUrl = "http://127.0.0.1:$Port"
     </Grid.RowDefinitions>
 
     <DockPanel Grid.Row="0" Margin="0,0,0,8">
-      <TextBlock Text="BegBuddy Copilot" FontSize="15" FontWeight="Bold" Foreground="#FFD100" VerticalAlignment="Center"/>
+      <TextBlock Text="Suppression Recruitment Copilot" FontSize="15" FontWeight="Bold" Foreground="#FFD100" VerticalAlignment="Center"/>
       <Button x:Name="BtnTest" Content="Test" Width="48" Height="22" Margin="6,0,0,0" DockPanel.Dock="Right"
               Background="#22242E" Foreground="#D0D2DC" BorderBrush="#3A3D4D"/>
       <Border x:Name="StatusBadge" Background="#2D2414" CornerRadius="10" Padding="8,2" Margin="8,0,0,0" DockPanel.Dock="Right">
@@ -43,7 +43,7 @@ $baseUrl = "http://127.0.0.1:$Port"
         <ComboBoxItem Tag="cf-llama-fast" Content="Cloudflare: Llama 3.1 8B Fast (~5,900 free/day)"/>
         <ComboBoxItem Tag="cf-gemma4" Content="Cloudflare: Gemma 4 26B (~4,000 free/day)"/>
         <ComboBoxItem Tag="cf-granite-micro" Content="Cloudflare: Granite 4 Micro (~17,700 free/day)"/>
-        <ComboBoxItem Tag="deepseek" Content="DeepSeek Chat"/>
+        <ComboBoxItem Tag="muse-ember" Content="Muse Ember 1.1 High (Local $0)"/>
       </ComboBox>
     </Grid>
 
@@ -93,7 +93,7 @@ $baseUrl = "http://127.0.0.1:$Port"
     </ScrollViewer>
 
     <TextBlock Grid.Row="7" Margin="0,6,0,0" FontSize="11" Foreground="#7A7D8A" TextWrapping="Wrap"
-               Text="In WoW: click AI Copilot in BegBuddy once. When a whisper arrives, just press R -> Ctrl+V -> Enter."/>
+               Text="In WoW: click AI Copilot in Suppression Recruitment once. When a whisper arrives, just press R -> Ctrl+V -> Enter."/>
   </Grid>
 </Window>
 "@

@@ -22,14 +22,14 @@ function tocFiles(addonDir, tocName) {
   return out.map((f) => f.slice(0, -4));
 }
 
-const addon = path.join(__dirname, "..", "BegBuddy");
+const addon = path.join(__dirname, "..", "SuppressionRecruitment");
 const specs = process.argv.length > 2
   ? process.argv.slice(2).map((p) => path.resolve(p))
   : fs.readdirSync(path.join(__dirname, "specs")).filter((f) => f.endsWith(".lua")).sort()
       .map((f) => path.join(__dirname, "specs", f));
 const harness = fs.readFileSync(path.join(__dirname, "harness.lua"), "latin1");
 // The addon's files, in the TOC's order (its ZipUI copy first), so a file added there is always under test.
-const files = tocFiles(addon, "BegBuddy.toc");
+const files = tocFiles(addon, "SuppressionRecruitment.toc");
 
 let failed = 0;
 for (const spec of specs) {

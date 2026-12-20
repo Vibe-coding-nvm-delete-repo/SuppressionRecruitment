@@ -98,7 +98,7 @@ newContact("C6", { level = 30, class = "Mage", token = "MAGE", status = "queued"
 newContact("C7", { level = 5, class = "Mage", token = "MAGE", zone = "Elwynn Forest", templateUsed = "A", firstContactedAt = T,
   contactedAt = T, status = "declined", attempts = 1 })
 NS.TouchList()
-BegDB.settings.successStage, BegDB.settings.successGold, BegDB.settings.statsMinSample = "funded", 1000, 2
+SuppressionRecruitmentDB.settings.successStage, SuppressionRecruitmentDB.settings.successGold, SuppressionRecruitmentDB.settings.statsMinSample = "funded", 1000, 2
 local st = NS.Stats()
 local fn = st.funnel
 eq("found counts everyone", fn.found, 7)
@@ -113,13 +113,13 @@ eq("declined", fn.declined, 1)
 eq("median reply time in minutes", st.medianReply, 20)
 eq("median time to fund", st.medianFund, 15)
 
-BegDB.settings.successStage = "replied"
+SuppressionRecruitmentDB.settings.successStage = "replied"
 eq("success at the replied stage", NS.Stats().funnel.success, 3)
-BegDB.settings.successStage = "gold"
+SuppressionRecruitmentDB.settings.successStage = "gold"
 eq("success at gold of 10s or more", NS.Stats().funnel.success, 1)
-BegDB.settings.successGold = 100
+SuppressionRecruitmentDB.settings.successGold = 100
 eq("success at gold of 1s or more", NS.Stats().funnel.success, 2)
-BegDB.settings.successStage, BegDB.settings.successGold = "funded", 1000
+SuppressionRecruitmentDB.settings.successStage, SuppressionRecruitmentDB.settings.successGold = "funded", 1000
 
 local function rowOf(view, label)
   for _, r in ipairs(NS.StatsRows(view, "sent", true)) do if r.label == label then return r end end
@@ -144,10 +144,10 @@ eq("day of the week", rowOf("day", ({ "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", 
 eq("whisper versus mail", rowOf("method", "Mail").sent, 2)
 eq("ask number", rowOf("ask", "2nd ask").sent, 1)
 
-BegDB.settings.statsMinSample = 3
+SuppressionRecruitmentDB.settings.statsMinSample = 3
 local best = NS.StatsRows("template", "rate", true)
 eq("a high rate from too few asks sorts after a trusted one", best[1].label, "A")
-BegDB.settings.statsMinSample = 2
+SuppressionRecruitmentDB.settings.statsMinSample = 2
 best = NS.StatsRows("template", "rate", true)
 eq("with enough asks the higher rate leads", best[1].label, "Mail: B")
 eq("level view starts in natural order", NS.StatsRows("level", NS.StatsDefaultSort("level"))[1].label, "0-9")
@@ -158,12 +158,12 @@ eq("the numbers are kept until something changes", NS.Stats(), first)
 NS.TouchList()
 truthy("a changed contact makes them again", NS.Stats() ~= first)
 local second = NS.Stats()
-BegDB.settings.statsMinSample = 50
+SuppressionRecruitmentDB.settings.statsMinSample = 50
 truthy("a changed setting makes them again", NS.Stats() ~= second)
-BegDB.settings.statsMinSample = 2
+SuppressionRecruitmentDB.settings.statsMinSample = 2
 
 -- The tab --------------------------------------------------------------------
-local F = BegBuddyFrame
+local F = SuppressionRecruitmentFrame
 F:Show()
 NS.RefreshUINow()
 truthy("the card and list show on a normal tab", F.list:IsShown() and F.detail:IsShown() and not F.statsPane:IsShown())
@@ -177,22 +177,22 @@ truthy("the first row is a template", p.rows[1].cells.label.text:find("A", 1, tr
 p.views.class.scripts.OnClick(p.views.class)
 NS.RefreshUINow()
 truthy("the Class view lists classes in their colour", p.rows[1].cells.label.text:find(NS.ClassHex("MAGE"), 1, true) ~= nil)
-eq("the setting remembers the view", BegDB.settings.statsView, "class")
+eq("the setting remembers the view", SuppressionRecruitmentDB.settings.statsView, "class")
 p.heads.gold.scripts.OnClick(p.heads.gold)
 NS.RefreshUINow()
 truthy("a heading click sorts by that column", p.sortKey == "gold" and p.sortDesc == true)
 p.stage.gold.scripts.OnClick(p.stage.gold)
-eq("Gold becomes the success stage", BegDB.settings.successStage, "gold")
+eq("Gold becomes the success stage", SuppressionRecruitmentDB.settings.successStage, "gold")
 p.stage.gold.scripts.OnClick(p.stage.gold)
-eq("a second click steps the gold amount up", BegDB.settings.successGold, 5000)
-BegDB.settings.statsMinSample = 20
+eq("a second click steps the gold amount up", SuppressionRecruitmentDB.settings.successGold, 5000)
+SuppressionRecruitmentDB.settings.statsMinSample = 20
 p.sample.scripts.OnClick(p.sample)
-eq("the trust button steps the sample size", BegDB.settings.statsMinSample, 30)
+eq("the trust button steps the sample size", SuppressionRecruitmentDB.settings.statsMinSample, 30)
 F.tabButtons[1].scripts.OnClick(F.tabButtons[1])
 NS.RefreshUINow()
 truthy("another tab brings the list back", F.list:IsShown() and not F.statsPane:IsShown())
 
--- /beg stats opens the tab
-SlashCmdList.BEGBUDDY("stats")
+-- /sr stats opens the tab
+SlashCmdList.SUPPRESSIONRECRUITMENT("stats")
 NS.RefreshUINow()
-truthy("/beg stats opens the Stats tab", F.activeTab == "stats" and F.statsPane:IsShown())
+truthy("/sr stats opens the Stats tab", F.activeTab == "stats" and F.statsPane:IsShown())

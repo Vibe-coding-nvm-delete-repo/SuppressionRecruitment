@@ -1,4 +1,4 @@
-# Launches BegBuddy Copilot (safe /chatlog watcher + DeepSeek reply drafter + Always-On-Top HUD).
+# Launches Suppression Recruitment Copilot (safe /chatlog watcher + Cloudflare/Muse reply drafter + Always-On-Top HUD).
 # Usage:
 #   .\Start-Copilot.ps1               # Launches Always-On-Top floating HUD
 #   .\Start-Copilot.ps1 -Browser      # Opens in browser instead (http://127.0.0.1:4789)
@@ -15,7 +15,7 @@ $hud    = Join-Path $PSScriptRoot "copilot\hud.ps1"
 $nodeArgs = @($engine, "--port", "$Port")
 if ($LogPath) { $nodeArgs += @("--log", $LogPath) }
 
-Write-Host "Starting BegBuddy Copilot on http://127.0.0.1:$Port ..."
+Write-Host "Starting Suppression Recruitment Copilot on http://127.0.0.1:$Port ..."
 $proc = Start-Process -FilePath "node" -ArgumentList $nodeArgs -PassThru -WindowStyle Hidden
 
 try {
@@ -27,11 +27,11 @@ try {
       $ready = $true; break
     } catch {}
   }
-  if (-not $ready) { throw "BegBuddy Copilot server failed to start on port $Port." }
+  if (-not $ready) { throw "Suppression Recruitment Copilot server failed to start on port $Port." }
 
   if ($Browser) {
     Start-Process "http://127.0.0.1:$Port"
-    Write-Host "Opened in browser. Press Enter here to stop BegBuddy Copilot."
+    Write-Host "Opened in browser. Press Enter here to stop Suppression Recruitment Copilot."
     Read-Host | Out-Null
   } else {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File $hud -Port $Port

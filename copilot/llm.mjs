@@ -1,6 +1,15 @@
-// BegBuddy Copilot — Cloudflare Workers AI & DeepSeek (OpenAI-compatible) reply generator + instant fallback
+// Suppression Recruitment Copilot — Cloudflare Workers AI & Local Muse Ember 1.1 High reply generator + instant fallback
 
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
+import { spawn } from "node:child_process";
 import { sanitizeWhisperReply, shortName } from "./parser.mjs";
+
+const MUSE_VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+-R[0-9]+(?:\.[0-9]+)?$/;
+const ZERO_TOOL_DIRECTIVE =
+  "You are running in zero-tool headless mode. Return your complete response directly in text; do not ask to inspect or edit workspace files.";
 
 export const MODEL_PRESETS = {
   "cf-llama-fast": {
@@ -18,10 +27,10 @@ export const MODEL_PRESETS = {
     provider: "cloudflare",
     model: "@cf/ibm-granite/granite-4.0-h-micro",
   },
-  "deepseek": {
-    label: "DeepSeek Chat",
-    provider: "deepseek",
-    model: "deepseek-chat",
+  "muse-ember": {
+    label: "Muse Ember 1.1 High (Local $0)",
+    provider: "muse",
+    model: "muse-ember-1.1",
   },
 };
 
@@ -102,53 +111,248 @@ export async function resolveCloudflareAccountId(apiKey, fetchImpl = fetch) {
   return String(data.result[0].id);
 }
 
-export async function generateReply({ sender, text, history, config, fetchImpl = fetch, onAccountResolved = null }) {
+function resolveMuseBinary(env = process.env) {
+  const explicit = String(env?.MUSE_BIN || "").trim();
+  if (explicit) return explicit;
+  const localAppData = String(env?.LOCALAPPDATA || "").trim();
+  if (localAppData) {
+    const museDir = path.join(localAppData, "Programs", "muse");
+    const verFile = path.join(museDir, ".muse-version");
+    try {
+      if (fs.existsSync(verFile)) {
+        const ver = fs.readFileSync(verFile, "utf8").trim();
+        if (MUSE_VERSION_RE.test(ver)) {
+          const verBin = path.join(museDir, `muse-bin-${ver}.exe`);
+          if (fs.existsSync(verBin)) return verBin;
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+  return "muse";
+}
+
+function resolveMuseSpawn(env = process.env) {
+  const museBin = resolveMuseBinary(env);
+  if (/\.ps1$/i.test(museBin)) {
+    return {
+      command: "powershell.exe",
+      prefixArgs: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", museBin],
+    };
+  }
+  if (museBin === "muse" && process.platform === "win32") {
+    const localAppData = String(env?.LOCALAPPDATA || "").trim();
+    if (localAppData) {
+      const launcherPs1 = path.join(localAppData, "Programs", "muse", ".muse-launcher.ps1");
+      if (fs.existsSync(launcherPs1)) {
+        return {
+          command: "powershell.exe",
+          prefixArgs: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", launcherPs1],
+        };
+      }
+    }
+  }
+  return { command: museBin, prefixArgs: [] };
+}
+
+function parseMuseJsonOutput(stdout) {
+  let completedText = null;
+  const deltas = [];
+  let terminalError = null;
+  let terminalType = "";
+  let malformedLines = 0;
+
+  for (const line of String(stdout || "").split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || /^muse:/i.test(t)) continue;
+    let obj;
+    try {
+      obj = JSON.parse(t);
+    } catch {
+      malformedLines += 1;
+      continue;
+    }
+    const pType = String(obj?.payload_type || "");
+    const p = obj?.payload;
+    if (pType === "run.terminal.completed") {
+      terminalType = pType;
+      if (typeof p?.text === "string") completedText = p.text;
+    } else if (pType.startsWith("run.terminal.")) {
+      terminalType = pType;
+      const msg =
+        typeof p?.error === "string"
+          ? p.error
+          : p?.error?.message || p?.message || p?.reason || p?.terminal || pType;
+      terminalError = String(msg);
+    } else if (pType === "run.output.delta") {
+      const chunk =
+        typeof p?.text === "string" ? p.text : typeof p?.delta === "string" ? p.delta : "";
+      if (chunk) deltas.push(chunk);
+    }
+  }
+
+  const rawText = completedText && completedText.trim() ? completedText : deltas.join("");
+  return {
+    text: String(rawText).trim(),
+    terminalError,
+    terminalType,
+    completed: terminalType === "run.terminal.completed",
+    malformedLines,
+  };
+}
+
+async function runMuseReply(messages, { timeoutMs = 120000 } = {}) {
+  const prompt = [
+    ...messages.map((m) => `${String(m.role || "user").toUpperCase()}:\n${m.content}`),
+    ZERO_TOOL_DIRECTIVE,
+  ].join("\n\n");
+
+  const emptyWs = path.join(os.tmpdir(), "muse-empty-ws");
+  fs.mkdirSync(emptyWs, { recursive: true });
+  const promptFile = path.join(os.tmpdir(), `muse-prompt-${process.pid}-${crypto.randomUUID()}.txt`);
+  fs.writeFileSync(promptFile, prompt, { encoding: "utf8", mode: 0o600 });
+
+  try {
+    const { command, prefixArgs } = resolveMuseSpawn();
+    const args = [
+      ...prefixArgs,
+      "exec",
+      "--provider",
+      "meta",
+      "--model",
+      "muse-ember-1.1",
+      "--reasoning-effort",
+      "high",
+      "--preset",
+      "empty",
+      "--workspace",
+      emptyWs,
+      "--no-session-log",
+      "--disable-write",
+      "--disable-shell",
+      "--disable-web-tools",
+      "--disable-reminders",
+      "--disable-request-user-input",
+      "--no-foreign-personal-context",
+      "--json",
+      "--prompt-file",
+      promptFile,
+    ];
+
+    const { code, stdout, stderr } = await new Promise((resolve, reject) => {
+      const child = spawn(command, args, {
+        shell: false,
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let out = "";
+      let err = "";
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try {
+          child.kill("SIGKILL");
+        } catch {}
+        reject(new Error(`Muse CLI timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+      child.stdout.on("data", (d) => (out += d.toString("utf8")));
+      child.stderr.on("data", (d) => (err += d.toString("utf8")));
+      child.on("error", (e) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(e);
+      });
+      child.on("close", (exitCode) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ code: exitCode ?? 1, stdout: out, stderr: err });
+      });
+    });
+
+    const parsed = parseMuseJsonOutput(stdout);
+    if (parsed.malformedLines > 0) {
+      throw new Error(`Muse JSONL malformed lines=${parsed.malformedLines}: ${stderr.slice(0, 200)}`);
+    }
+    if (!parsed.completed || parsed.terminalError) {
+      const reason =
+        parsed.terminalError || stderr.trim() || `exit=${code}, terminal=${parsed.terminalType || "none"}`;
+      throw new Error(`Muse CLI failed: ${reason.slice(0, 300)}`);
+    }
+    if (code !== 0) {
+      throw new Error(`Muse CLI exited with code ${code}: ${stderr.slice(0, 200)}`);
+    }
+    return parsed.text;
+  } finally {
+    try {
+      fs.unlinkSync(promptFile);
+    } catch {}
+  }
+}
+
+export async function generateReply({ sender, text, history, config, fetchImpl = fetch, museRunner = null, onAccountResolved = null }) {
   const intent = detectIntent(text);
   const preset = MODEL_PRESETS[config.preset] || MODEL_PRESETS["cf-llama-fast"];
   const provider = config.provider || preset.provider || "cloudflare";
   const model = config.model || preset.model;
+  const messages = buildMessages(sender, history, config);
+  const t0 = Date.now();
+
+  if (provider === "muse") {
+    try {
+      const raw = museRunner ? await museRunner(messages) : await runMuseReply(messages);
+      const reply = sanitizeWhisperReply(raw, 240, sender);
+      if (!reply) {
+        const fb = fallbackReply(sender, text, config);
+        return { ...fb, latencyMs: Date.now() - t0, error: "muse returned empty text — using fallback." };
+      }
+      return {
+        reply,
+        intent,
+        skip: intent === "decline",
+        source: "muse-ember-1.1",
+        latencyMs: Date.now() - t0,
+        error: null,
+      };
+    } catch (err) {
+      const fb = fallbackReply(sender, text, config);
+      return { ...fb, latencyMs: Date.now() - t0, error: `Muse error: ${err.message}` };
+    }
+  }
 
   const providerKey = (config.apiKeys && typeof config.apiKeys === "object" ? config.apiKeys[provider] : "") || "";
   const legacyKey = (!config.apiKeys && config.apiKey) ? config.apiKey : "";
   const apiKey = (
     providerKey ||
     legacyKey ||
-    (provider === "cloudflare" ? process.env.CLOUDFLARE_API_TOKEN : process.env.DEEPSEEK_API_KEY) ||
+    (provider === "cloudflare" ? process.env.CLOUDFLARE_API_TOKEN : "") ||
     ""
   ).trim();
 
   if (!apiKey) {
     const fb = fallbackReply(sender, text, config);
-    const hint = provider === "cloudflare"
-      ? "No Cloudflare Workers AI token set — paste one in the HUD (free 10k neurons/day)."
-      : "No DeepSeek API key set — paste one in the HUD.";
+    const hint = "No Cloudflare Workers AI token set — paste one in the HUD (free 10k neurons/day).";
     return { ...fb, error: hint };
   }
 
-  let endpoint;
-  if (provider === "cloudflare") {
-    let accountId = (config.cfAccountId || process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-    if (!accountId) {
-      try {
-        accountId = await resolveCloudflareAccountId(apiKey, fetchImpl);
-        if (accountId && typeof onAccountResolved === "function") onAccountResolved(accountId);
-      } catch { /* handled below */ }
-    }
-    if (!accountId) {
-      const fb = fallbackReply(sender, text, config);
-      return {
-        ...fb,
-        error: "Could not resolve Cloudflare Account ID. Create a 'Workers AI' token in Cloudflare Dashboard -> API Tokens (or set Account ID).",
-      };
-    }
-    endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`;
-  } else {
-    const baseUrl = (config.baseUrl || "https://api.deepseek.com").replace(/\/+$/, "");
-    endpoint = `${baseUrl}/chat/completions`;
+  let accountId = (config.cfAccountId || process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  if (!accountId) {
+    try {
+      accountId = await resolveCloudflareAccountId(apiKey, fetchImpl);
+      if (accountId && typeof onAccountResolved === "function") onAccountResolved(accountId);
+    } catch { /* handled below */ }
   }
-
-  const messages = buildMessages(sender, history, config);
-  const t0 = Date.now();
+  if (!accountId) {
+    const fb = fallbackReply(sender, text, config);
+    return {
+      ...fb,
+      error: "Could not resolve Cloudflare Account ID. Create a 'Workers AI' token in Cloudflare Dashboard -> API Tokens (or set Account ID).",
+    };
+  }
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`;
 
   try {
     const res = await fetchImpl(endpoint, {

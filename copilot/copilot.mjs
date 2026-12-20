@@ -1,6 +1,6 @@
-// BegBuddy Copilot — Safe Human-in-the-Loop /chatlog Watcher + DeepSeek Drafter + Local HTTP API
+// Suppression Recruitment Copilot — Safe Human-in-the-Loop /chatlog Watcher + Cloudflare/Muse Drafter + Local HTTP API
 // NEVER injects keystrokes, NEVER clicks WoW, NEVER reads WoW memory.
-// Reads WoWChatLog.txt -> drafts reply via DeepSeek -> copies to clipboard -> you press R, Ctrl+V, Enter.
+// Reads WoWChatLog.txt -> drafts reply via Cloudflare Workers AI or Muse Ember 1.1 High -> copies to clipboard -> you press R, Ctrl+V, Enter.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -25,8 +25,7 @@ export function loadLocalConfig(configPath = LOCAL_CONFIG_PATH) {
     provider: "cloudflare",
     model: "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
     cfAccountId: "",
-    baseUrl: "https://api.deepseek.com",
-    apiKeys: { cloudflare: "", deepseek: "" },
+    apiKeys: { cloudflare: "" },
     wowRoot: DEFAULT_WOW_ROOT,
   };
   try {
@@ -220,8 +219,8 @@ export function createCopilot({
   function getState() {
     const provider = config.provider || "cloudflare";
     const localKey = (config.apiKeys && config.apiKeys[provider]) || "";
-    const envKey = provider === "cloudflare" ? process.env.CLOUDFLARE_API_TOKEN : process.env.DEEPSEEK_API_KEY;
-    const activeKey = (localKey || envKey || "").trim();
+    const envKey = provider === "cloudflare" ? process.env.CLOUDFLARE_API_TOKEN : "";
+    const activeKey = provider === "muse" ? "local_muse" : (localKey || envKey || "").trim();
     return {
       status: watchedFile ? "watching" : "waiting_for_chatlog",
       watchedFile,
@@ -235,10 +234,9 @@ export function createCopilot({
         provider,
         model: config.model,
         cfAccountSet: !!(config.cfAccountId || process.env.CLOUDFLARE_ACCOUNT_ID),
-        baseUrl: config.baseUrl,
         apiKeySet: !!activeKey,
-        apiKeyMasked: redactKey(activeKey),
-        apiKeySource: localKey ? "local_config" : (envKey ? "env" : "none"),
+        apiKeyMasked: provider === "muse" ? "local ($0)" : redactKey(activeKey),
+        apiKeySource: provider === "muse" ? "local_muse" : (localKey ? "local_config" : (envKey ? "env" : "none")),
       },
       drafts,
     };
@@ -293,18 +291,17 @@ export function createCopilot({
           config.provider = MODEL_PRESETS[body.preset].provider;
           config.model = MODEL_PRESETS[body.preset].model;
         }
-        if (typeof body.provider === "string" && (body.provider === "cloudflare" || body.provider === "deepseek")) {
+        if (typeof body.provider === "string" && (body.provider === "cloudflare" || body.provider === "muse")) {
           config.provider = body.provider;
         }
         if (typeof body.model === "string" && body.model.trim()) config.model = body.model.trim();
         if (typeof body.cfAccountId === "string") config.cfAccountId = body.cfAccountId.trim();
-        if (typeof body.baseUrl === "string" && /^https:\/\/|^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\b/i.test(body.baseUrl.trim())) {
-          config.baseUrl = body.baseUrl.trim();
-        }
         if (typeof body.apiKey === "string") {
-          config.apiKeys = config.apiKeys || { cloudflare: "", deepseek: "" };
+          config.apiKeys = config.apiKeys || { cloudflare: "" };
           const targetProvider = config.provider || "cloudflare";
-          config.apiKeys[targetProvider] = body.apiKey.trim();
+          if (targetProvider !== "muse") {
+            config.apiKeys[targetProvider] = body.apiKey.trim();
+          }
         }
         saveLocalConfig(config, configPath);
         return json(200, getState());
@@ -346,7 +343,7 @@ export function createCopilot({
   return { startWatching, stopWatching, pollLog, processLine, handleIncoming, regenerate, getState, createServer };
 }
 
-const HTML_UI = `<!doctype html><html><head><meta charset="utf-8"><title>BegBuddy Copilot</title>
+const HTML_UI = `<!doctype html><html><head><meta charset="utf-8"><title>Suppression Recruitment Copilot</title>
 <style>
   body{margin:0;background:#111216;color:#e6e6eb;font:13px/1.4 -apple-system,Segoe UI,sans-serif;padding:10px}
   .bar{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
@@ -359,19 +356,19 @@ const HTML_UI = `<!doctype html><html><head><meta charset="utf-8"><title>BegBudd
   .who{color:#5cc8ff;font-weight:700}.inc{color:#b0b3c0;margin:3px 0}.rep{color:#7fe07f;font-size:14px;font-weight:600;margin:4px 0}
   .err{color:#ff8080;font-size:11px}
 </style></head><body>
-<div class="bar"><b>BegBuddy Copilot</b> <span id="st" class="pill wait">Loading...</span>
+<div class="bar"><b>Suppression Recruitment Copilot</b> <span id="st" class="pill wait">Loading...</span>
 <button class="sec" onclick="testW()">Test Whisper</button></div>
 <div class="bar">
   <select id="preset" onchange="save()" style="flex:1;background:#1a1b22;color:#fff;border:1px solid #2e313d;border-radius:4px;padding:4px 6px;font-size:12px">
     <option value="cf-llama-fast">Cloudflare: Llama 3.1 8B Fast (~5,900 free/day)</option>
     <option value="cf-gemma4">Cloudflare: Gemma 4 26B (~4,000 free/day)</option>
     <option value="cf-granite-micro">Cloudflare: Granite 4 Micro (~17,700 free/day)</option>
-    <option value="deepseek">DeepSeek Chat</option>
+    <option value="muse-ember">Muse Ember 1.1 High (Local $0)</option>
   </select>
 </div>
 <div class="bar">
   <input id="loc" style="flex:1" placeholder="My location (e.g. Stormwind AH steps)">
-  <input id="key" type="password" style="width:150px" placeholder="Cloudflare / DeepSeek token">
+  <input id="key" type="password" style="width:150px" placeholder="Cloudflare token (unused for Muse)">
   <button onclick="save()">Save</button>
 </div>
 <div class="bar">
@@ -396,7 +393,7 @@ async function load(){
     <div class="rep">\${escHtml(d.reply)}</div>
     \${d.error?\`<div class="err">\${escHtml(d.error)}</div>\`:''}
     <div class="bar" style="margin:6px 0 0"><button onclick="cp(\${Number(d.id)})">Copy (R -> Ctrl+V -> Enter)</button>
-    <button class="sec" onclick="regen(\${Number(d.id)})">Retry</button></div></div>\`).join('') || '<div class="inc">Waiting for incoming whispers... (Click AI Copilot in BegBuddy or type /chatlog once in WoW)</div>';
+    <button class="sec" onclick="regen(\${Number(d.id)})">Retry</button></div></div>\`).join('') || '<div class="inc">Waiting for incoming whispers... (Click AI Copilot in Suppression Recruitment or type /chatlog once in WoW)</div>';
 }
 async function save(){
   const body={location:document.getElementById('loc').value,preset:document.getElementById('preset').value,persona:document.getElementById('persona').value};
@@ -423,6 +420,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const server = copilot.createServer();
   server.listen(port, "127.0.0.1", () => {
     const addr = server.address();
-    console.log(`BegBuddy Copilot listening on http://127.0.0.1:${addr.port}`);
+    console.log(`Suppression Recruitment Copilot listening on http://127.0.0.1:${addr.port}`);
   });
 }

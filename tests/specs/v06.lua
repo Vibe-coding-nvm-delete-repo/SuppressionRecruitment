@@ -1,4 +1,4 @@
--- BegBuddy v0.6 behavioral & boundary spec:
+-- Suppression Recruitment v0.6 behavioral & boundary spec:
 -- Template variables (16), Guild/Race capture + Per-Guild Cooldown + Known-Player skip,
 -- Automatic trade attribution (gold + named items), Live Gold/Hour top bar,
 -- Dashboard Min/Max level inputs, Search/Filter + Needs Reply queue,
@@ -78,8 +78,8 @@ eq("race captured from /who", k1.race, "Human")
 eq("empty guild stored as nil", lw.guild, nil)
 
 -- Per-Guild Cooldown: messaging KnightOne holds KnightTwo, so NextToSend picks LoneWolf
-BegDB.settings.guildCooldownMinutes = 60
-BegDB.settings.oneClickSend = true
+SuppressionRecruitmentDB.settings.guildCooldownMinutes = 60
+SuppressionRecruitmentDB.settings.oneClickSend = true
 NS.MarkGuildContacted(k1)
 NS.SetStatus(k1, NS.STATUS.CONTACTED)
 local canK2, whyK2 = NS.CanWhisper(k2)
@@ -88,7 +88,7 @@ has("guild cooldown reason names the guild", whyK2, "<Knights>")
 local nextC = NS.NextToSend()
 eq("NextToSend skips guild-cooldown member and picks LoneWolf", nextC and nextC.name, "LoneWolf")
 
-BegDB.settings.guildCooldownMinutes = 0
+SuppressionRecruitmentDB.settings.guildCooldownMinutes = 0
 local canK2Off = NS.CanWhisper(k2)
 eq("guildCooldownMinutes = 0 disables guild cooldown", canK2Off, true)
 
@@ -153,10 +153,10 @@ has("top bar GPH pill renders live Gold/hr", f.gphBtn.text:GetText(), "12g 0s")
 -- 5. Dashboard Inline Min/Max Level Inputs ---------------------------------
 f.minLvlBox:SetText("20")
 f.minLvlBox:GetScript("OnEnterPressed")(f.minLvlBox)
-eq("dashboard minLevel input updates BegDB.settings", BegDB.settings.minLevel, 20)
+eq("dashboard minLevel input updates SuppressionRecruitmentDB.settings", SuppressionRecruitmentDB.settings.minLevel, 20)
 f.maxLvlBox:SetText("10")
 f.maxLvlBox:GetScript("OnEnterPressed")(f.maxLvlBox)
-eq("dashboard maxLevel rejects value below minLevel", BegDB.settings.maxLevel, 60)
+eq("dashboard maxLevel rejects value below minLevel", SuppressionRecruitmentDB.settings.maxLevel, 60)
 
 -- 6. Fast Search/Filter Bar + Needs Reply Queue ----------------------------
 NS.PushHistory(p2, "in", "Sure meet me at AH")
@@ -172,7 +172,7 @@ local filteredAfterReply = NS.FilteredList("replied", "", { needsReply = true })
 eq("FilteredList invalidates cache immediately after replying", #filteredAfterReply, 0)
 
 -- 7. Rich Sortable Cohort Analytics Subtab ---------------------------------
-BegDB.settings.statsMinSample = 1
+SuppressionRecruitmentDB.settings.statsMinSample = 1
 NS.TouchList()
 local lc = NS.CohortRows("level_class", "goldPerReply", true)
 eq("Level x Class cohort has 2 groups", #lc, 2)
@@ -188,25 +188,25 @@ local tm = NS.CohortRows("template_method", "gold", true)
 eq("Template x Channel separates Whisper and Mail", #tm, 2)
 
 f.activeTab = "stats"
-BegDB.settings.statsView = "cohorts"
-BegDB.settings.statsCohort = "level_class"
+SuppressionRecruitmentDB.settings.statsView = "cohorts"
+SuppressionRecruitmentDB.settings.statsCohort = "level_class"
 NS.RefreshUINow()
 truthy("Cohorts subtab bar is shown when view is cohorts", f.statsPane.cohortBar:IsShown())
 has("Cohorts subtab renders 50-59 Mage row", f.statsPane.rows[1].cells.label:GetText(), "50-59 Mage")
 has("Cohorts subtab renders Gold/reply cell", f.statsPane.rows[1].cells.goldPerReply:GetText(), "2g 50s")
 
 -- 8. SettingsScan Hide() validation fix (cannot bypass checked()) ----------
-BegDB.settings.minLevel = 10
-BegDB.settings.maxLevel = 40
+SuppressionRecruitmentDB.settings.minLevel = 10
+SuppressionRecruitmentDB.settings.maxLevel = 40
 NS.UI.OpenSettings("scan")
 local scanPage = NS.Settings.pages and NS.Settings.pages.scan
 if scanPage and scanPage.fields and scanPage.fields.minLevel and scanPage.Hide then
   scanPage.fields.minLevel:SetText("55") -- invalid: > maxLevel (40)
   scanPage.Hide()
-  eq("SettingsScan Hide() refuses minLevel > maxLevel", BegDB.settings.minLevel, 10)
+  eq("SettingsScan Hide() refuses minLevel > maxLevel", SuppressionRecruitmentDB.settings.minLevel, 10)
   scanPage.fields.guildCooldownMinutes:SetText("45")
   scanPage.Hide()
-  eq("SettingsScan Hide() saves valid guildCooldownMinutes", BegDB.settings.guildCooldownMinutes, 45)
+  eq("SettingsScan Hide() saves valid guildCooldownMinutes", SuppressionRecruitmentDB.settings.guildCooldownMinutes, 45)
 end
 
 -- 9. Direct-traded / un-asked funders appear in Funnel AND Cohort tables ---
@@ -248,7 +248,7 @@ local gphActive, _, actSec = NS.GoldPerHour(now2)
 eq("Active GPH excludes 10-day offline gap (30m active = 1800s)", actSec, 1800)
 eq("Active GPH is 10g/hr (100000c), not diluted by 10 days offline", math.floor(gphActive + 0.5), 100000)
 
--- B. Session GPH persists across /reload via BegDB.session
+-- B. Session GPH persists across /reload via SuppressionRecruitmentDB.session
 NS.TouchSessionAsk(now2 - 900)
 NS.TouchSessionGift(25000, 1, now2)
 NS.sessionFirstAskAt, NS.sessionGoldIn = nil, 0 -- simulate /reload clearing runtime locals
@@ -343,9 +343,9 @@ local sr2 = NS.EnsureContact("Bownel Bigjon", { level = 60, class = "Warrior", c
 local sr3 = NS.EnsureContact("Frosty Mage", { level = 60, class = "Mage", classToken = "MAGE" })
 local sr4 = NS.EnsureContact("Gold Priest", { level = 60, class = "Priest", classToken = "PRIEST" })
 local sr5 = NS.EnsureContact("Kind Rogue", { level = 60, class = "Rogue", classToken = "ROGUE" })
-BegDB.settings.smartReplyPopup = true
-BegDB.settings.smartReplyLocation = "by Ironforge bank"
-BegDB.settings.replyGap = 2
+SuppressionRecruitmentDB.settings.smartReplyPopup = true
+SuppressionRecruitmentDB.settings.smartReplyLocation = "by Ironforge bank"
+SuppressionRecruitmentDB.settings.replyGap = 2
 
 NS.OnWhisperIn("sure where are you at?", "Shadow Dru")
 NS.OnWhisperIn("i just left the city im sorry", "Bownel Bigjon")
@@ -391,13 +391,13 @@ eq("Queue drops to 3 after Bownel Bigjon handled", NS.SmartReplyCount(), 3)
 NS.OnWhisperOut("inv sent!", "Frosty Mage")
 eq("Manual reply removes Frosty Mage from queue", NS.SmartReplyCount(), 2)
 
--- C. Embedded Smart Auto-Reply Bar inside BegBuddy Main Window
+-- C. Embedded Smart Auto-Reply Bar inside Suppression Recruitment Main Window
 NS.UI.Open()
 local mainF = NS.UI.frame
 mainF.activeTab = NS.STATUS.REPLIED
 NS.activeContact = sr4 -- Gold Priest ("how much ya need?")
 NS.RefreshUINow()
-truthy("BegBuddy main window shows embedded Smart Auto-Reply bar", mainF.detail.smartBar and mainF.detail.smartBar:IsShown())
+truthy("Suppression Recruitment main window shows embedded Smart Auto-Reply bar", mainF.detail.smartBar and mainF.detail.smartBar:IsShown())
 eq("Embedded Smart Bar detects question intent for Gold Priest", mainF.detail.smartBar.intent, "question")
 has("Embedded Smart Bar Queue button shows live queue count", mainF.detail.smartBar.queueBtn.text:GetText(), "Queue (2)")
 
@@ -423,11 +423,11 @@ eq("Embedded Smart Bar hides for contacts with no incoming whispers", mainF.deta
 NS.lastSendAt = nil
 ERR_TRADE_COMPLETE = "Trade complete."
 local whale = NS.EnsureContact("WhaleDonor", { level = 60, class = "Paladin", classToken = "PALADIN" })
-BegDB.settings.postTradePopup = true
-BegDB.settings.postTradeLeaveGroup = true
-BegDB.settings.postTradeAddFriend = true
-BegDB.settings.postTradeBigThreshold = 10000 -- 1g
-BegDB.settings.postTradeAutoLeave = false
+SuppressionRecruitmentDB.settings.postTradePopup = true
+SuppressionRecruitmentDB.settings.postTradeLeaveGroup = true
+SuppressionRecruitmentDB.settings.postTradeAddFriend = true
+SuppressionRecruitmentDB.settings.postTradeBigThreshold = 10000 -- 1g
+SuppressionRecruitmentDB.settings.postTradeAutoLeave = false
 
 UnitName = function(u) return u == "NPC" and "WhaleDonor" or "Beggar" end
 GetTargetTradeMoney = function() return 20000 end -- 2g (>= 1g big tip!)
@@ -448,7 +448,7 @@ eq("1-click primary button adds big-tip donor to friends", addedFriends[1], "Wha
 eq("Post-Trade toast hides after click", NS.UI.tradeToast:IsShown(), false)
 
 -- C. Auto-leave guard: leaves 2-man party with trader, NEVER leaves 5-man dungeon party
-BegDB.settings.postTradeAutoLeave = true
+SuppressionRecruitmentDB.settings.postTradeAutoLeave = true
 leftPartyCount = 0
 GetNumGroupMembers = function() return 5 end
 Fire("TRADE_SHOW"); Fire("TRADE_ACCEPT_UPDATE", 1, 1); Fire("UI_INFO_MESSAGE", 0, ERR_TRADE_COMPLETE)

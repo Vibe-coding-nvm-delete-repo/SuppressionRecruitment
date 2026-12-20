@@ -12,7 +12,7 @@ local function client()
   C_FriendList.GetNumWhoResults = function() return #WHO_RESULTS, WHO_MATCHED or #WHO_RESULTS end
   C_FriendList.GetWhoInfo = function(i) return WHO_RESULTS[i] end
 end
-local function contactCount() local n = 0; for _ in pairs(BegDB.contacts) do n = n + 1 end return n end
+local function contactCount() local n = 0; for _ in pairs(SuppressionRecruitmentDB.contacts) do n = n + 1 end return n end
 local function printed(text) return table.concat(PRINTS, "\n"):find(text, 1, true) ~= nil end
 
 -- Forever has no GetCoinTextureString global, only C_CurrencyInfo's
@@ -33,9 +33,9 @@ WHO_RESULTS = { { fullName = "Cat", level = 7, classStr = "Mage", filename = HID
 NS.Harvest()
 check("a /who entry whose class token is hidden is skipped, not stored", NS.FindContact("Cat") == nil)
 local before = contactCount()
-local ok = BegBuddyAPI.Track(HIDDEN, "Copperline")
-check("BegBuddyAPI.Track refuses a hidden name and adds nothing", not ok and contactCount() == before)
-check("BegBuddyAPI.Status of a hidden name is unknown", BegBuddyAPI.Status(HIDDEN) == nil)
+local ok = SuppressionRecruitmentAPI.Track(HIDDEN, "Copperline")
+check("SuppressionRecruitmentAPI.Track refuses a hidden name and adds nothing", not ok and contactCount() == before)
+check("SuppressionRecruitmentAPI.Status of a hidden name is unknown", SuppressionRecruitmentAPI.Status(HIDDEN) == nil)
 local box = { GetAttribute = function(_, k) return ({ chatType = "WHISPER", tellTarget = HIDDEN })[k] end }
 ChatEdit_GetActiveWindow = function() return box end
 check("a quick message to a hidden /reply target sends nothing when nobody is open", not NS.SendQuick("Hi!") and #msgs == 0)
@@ -74,7 +74,7 @@ check("a name that ignores you moves to Declined", bob.status == "declined" and 
 NOW = NOW + 120
 check("and Auto never whispers it again", not NS.SendNext() and #sent == 1)
 Fire("CHAT_MSG_RESTRICTED", "")
-check("a chat restriction pauses sending", BegDB.paused == true)
+check("a chat restriction pauses sending", SuppressionRecruitmentDB.paused == true)
 
 -- Only real whisper failures count as server warnings (BB-05)
 client()
@@ -85,7 +85,7 @@ bob = NS.FindContact("Bob")
 NS.QuickSend(bob)
 for _ = 1, 3 do Fire("CHAT_MSG_SYSTEM", "[Guildie] has come online.") end
 check("login lines near a send are not filed on the card", #(bob.history or {}) == 0)
-check("and do not pause sending", BegDB.paused ~= true)
+check("and do not pause sending", SuppressionRecruitmentDB.paused ~= true)
 ERR_CHAT_PLAYER_AMBIGUOUS_S = "%s is ambiguous."
 Fire("CHAT_MSG_SYSTEM", "Bob is ambiguous.")
 check("a real whisper failure is still filed on the card", bob.history[#bob.history].text == "Bob is ambiguous.")
@@ -135,14 +135,14 @@ check("while an archived name that never answered can be tried again later", NS.
 -- Defaults the lead set for launch: the whisper button loads the chat box, strangers are not tracked (X2)
 client()
 Reset()
-check("a new player's whisper button loads the chat box (One-click send is off)", BegDB.settings.oneClickSend == false)
-check("a new player does not track strangers who whisper first", BegDB.settings.trackUnknownWhispers == false)
+check("a new player's whisper button loads the chat box (One-click send is off)", SuppressionRecruitmentDB.settings.oneClickSend == false)
+check("a new player does not track strangers who whisper first", SuppressionRecruitmentDB.settings.trackUnknownWhispers == false)
 Fire("CHAT_MSG_WHISPER", "inv?", "Leader")
-check("so a whisper from someone BegBuddy does not know makes no contact", NS.FindContact("Leader") == nil)
+check("so a whisper from someone Suppression Recruitment does not know makes no contact", NS.FindContact("Leader") == nil)
 local page = BuildPage("message")
-check("the Whisper settings page has a switch for it", ZipUI.Hub.byKey["begbuddy/message"] ~= nil and page ~= nil
+check("the Whisper settings page has a switch for it", ZipUI.Hub.byKey["suppressionrecruitment/message"] ~= nil and page ~= nil
   and NS.Settings.pages.message.track ~= nil)
-BegDB.settings.trackUnknownWhispers = true
+SuppressionRecruitmentDB.settings.trackUnknownWhispers = true
 C_FriendList.GetFriendInfo = function(name) if name == "Pal" then return { name = "Pal" } end end
 Fire("CHAT_MSG_WHISPER", "hey", "Pal")
 check("with it on, a friend is still never added", NS.FindContact("Pal") == nil)

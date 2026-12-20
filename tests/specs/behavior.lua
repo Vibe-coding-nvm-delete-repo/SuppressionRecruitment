@@ -24,8 +24,8 @@ NS.EnsureContact("Ann", { level = 6 })
 Fire("CHAT_MSG_WHISPER", "hello", "Bob")
 Fire("CHAT_MSG_WHISPER", "who are you", "Stranger")
 Fire("CHAT_MSG_SYSTEM", "No player named 'Bob' is currently playing.")
-BegDB.selectedCity = "Orgrimmar"
-BegDB.zoneSel = { Orgrimmar = true }
+SuppressionRecruitmentDB.selectedCity = "Orgrimmar"
+SuppressionRecruitmentDB.zoneSel = { Orgrimmar = true }
 WHO_RESULTS = { who("Cat") }
 NS.ScanNextSlice()
 Fire("WHO_LIST_UPDATE")
@@ -45,7 +45,7 @@ local loaded
 ChatFrame_OpenChat = function(text) loaded = text end
 NS.EnsureContact("Bob", { level = 5 })
 local bob = NS.FindContact("Bob")
-BegDB.settings.oneClickSend = false
+SuppressionRecruitmentDB.settings.oneClickSend = false
 check("Load whisper fills the chat box", NS.WhisperContact(bob) and loaded:find("/w Bob ", 1, true) == 1)
 check("and sends nothing", #sent == 0)
 check("the card only moves once the game confirms the send", bob.status == "queued")
@@ -58,10 +58,10 @@ client()
 Reset()
 NS.EnsureContact("Bob", { level = 5 })
 bob = NS.FindContact("Bob")
-BegDB.settings.oneClickSend = true -- the whisper buttons send (off by default)
-BegDB.paused = true
+SuppressionRecruitmentDB.settings.oneClickSend = true -- the whisper buttons send (off by default)
+SuppressionRecruitmentDB.paused = true
 check("a paused send is refused", not NS.QuickSend(bob) and #sent == 0)
-BegDB.paused = false
+SuppressionRecruitmentDB.paused = false
 NS.inCombat = true
 check("a send in combat is refused", not NS.QuickSend(bob) and #sent == 0)
 NS.inCombat = false
@@ -92,14 +92,14 @@ Fire("CHAT_MSG_SYSTEM", "No player named 'Bob' is currently playing.")
 check("an offline answer archives the name", bob.status == "archived" and bob.note == "not playing")
 NS.lastSendAt, NS.lastSendKey = NOW, bob.key
 for _ = 1, 3 do Fire("CHAT_MSG_SYSTEM", "You are sending too fast") end
-check("three server warnings pause sending", BegDB.paused == true)
+check("three server warnings pause sending", SuppressionRecruitmentDB.paused == true)
 
 -- A full /who band is split into smaller scans
 client()
 Reset()
-BegDB.settings.minLevel, BegDB.settings.maxLevel, BegDB.settings.bandSize = 1, 3, 3
-BegDB.selectedCity = "Orgrimmar"
-BegDB.zoneSel = { Orgrimmar = true }
+SuppressionRecruitmentDB.settings.minLevel, SuppressionRecruitmentDB.settings.maxLevel, SuppressionRecruitmentDB.settings.bandSize = 1, 3, 3
+SuppressionRecruitmentDB.selectedCity = "Orgrimmar"
+SuppressionRecruitmentDB.zoneSel = { Orgrimmar = true }
 NS.ScanNextSlice()
 check("a scan asks for the band", SENT_WHO == 'z-"Orgrimmar" 1-3')
 check("it is busy until the server answers", NS.scan.busy == true)
@@ -123,12 +123,12 @@ end)())
 -- The class picks (tick as many as you like)
 client()
 Reset()
-BegDB.settings.minLevel, BegDB.settings.maxLevel, BegDB.settings.bandSize = 1, 6, 3
-BegDB.selectedCity = "Orgrimmar"
-BegDB.zoneSel = { Orgrimmar = true }
+SuppressionRecruitmentDB.settings.minLevel, SuppressionRecruitmentDB.settings.maxLevel, SuppressionRecruitmentDB.settings.bandSize = 1, 6, 3
+SuppressionRecruitmentDB.selectedCity = "Orgrimmar"
+SuppressionRecruitmentDB.zoneSel = { Orgrimmar = true }
 check("no class is ticked at first", NS.ScanClasses() == nil and NS.ScanClassKey() == nil)
 NS.ToggleScanClass("MAGE")
-check("a tick is saved by class token", BegDB.settings.scanClasses.MAGE == true and NS.IsScanClass("MAGE"))
+check("a tick is saved by class token", SuppressionRecruitmentDB.settings.scanClasses.MAGE == true and NS.IsScanClass("MAGE"))
 NS.ScanNextSlice()
 check("one class asks for that class", SENT_WHO == 'z-"Orgrimmar" 1-3 c-"Mage"')
 WHO_RESULTS, WHO_MATCHED = { who("Cat") }, nil
@@ -139,7 +139,7 @@ check("the next band asks for the same class", SENT_WHO == 'z-"Orgrimmar" 4-6 c-
 Fire("WHO_LIST_UPDATE")
 
 -- Two classes: each band gets one scan per class, in class order
-BegDB.progress = {}
+SuppressionRecruitmentDB.progress = {}
 NS.ToggleScanClass("ROGUE")
 check("two ticks are kept", NS.IsScanClass("MAGE") and NS.IsScanClass("ROGUE") and #NS.ScanClasses() == 2)
 local first, second = NS.ScanClasses()[1], NS.ScanClasses()[2]
@@ -158,7 +158,7 @@ check("band two starts with the first class again", SENT_WHO == 'z-"Orgrimmar" 4
 Fire("WHO_LIST_UPDATE")
 
 -- Full band with a class: cut into levels, keeping the class
-BegDB.progress = {}
+SuppressionRecruitmentDB.progress = {}
 NS.ClearScanClasses()
 NS.ToggleScanClass("PRIEST")
 NS.ScanNextSlice()
@@ -183,19 +183,19 @@ Fire("WHO_LIST_UPDATE")
 
 -- The picker button
 Reset()
-BegBuddyFrame:Show()
+SuppressionRecruitmentFrame:Show()
 NS.RefreshUINow()
-check("the picker starts on All classes", BegBuddyFrame.classDrop.label:GetText():find("All classes", 1, true) ~= nil)
+check("the picker starts on All classes", SuppressionRecruitmentFrame.classDrop.label:GetText():find("All classes", 1, true) ~= nil)
 NS.ToggleScanClass("ROGUE")
 NS.ToggleScanClass("MAGE")
 NS.RefreshUINow()
-local lbl = BegBuddyFrame.classDrop.label:GetText()
+local lbl = SuppressionRecruitmentFrame.classDrop.label:GetText()
 check("ticked classes show in their own colour", lbl:find(NS.ClassHex("MAGE") .. "Mage", 1, true) ~= nil
   and lbl:find(NS.ClassHex("ROGUE") .. "Rogue", 1, true) ~= nil)
 NS.ToggleScanClass("DRUID")
 NS.RefreshUINow()
-check("more than two show a +N", BegBuddyFrame.classDrop.label:GetText():find("+1", 1, true) ~= nil)
-BegBuddyFrame.classDrop.scripts.OnClick(BegBuddyFrame.classDrop)
+check("more than two show a +N", SuppressionRecruitmentFrame.classDrop.label:GetText():find("+1", 1, true) ~= nil)
+SuppressionRecruitmentFrame.classDrop.scripts.OnClick(SuppressionRecruitmentFrame.classDrop)
 check("opening the picker builds it without error", true)
 
 -- Starting zones
@@ -207,7 +207,7 @@ local has = {}
 for _, z in ipairs(starting.zones) do has[z] = true end
 check("it holds the six Classic starting zones",
   has["Elwynn Forest"] and has["Dun Morogh"] and has["Teldrassil"] and has["Durotar"] and has["Mulgore"] and has["Tirisfal Glades"])
-BegDB.zoneSel = {}
+SuppressionRecruitmentDB.zoneSel = {}
 NS.SetZoneSelected("Durotar", true)
 local n = 0
 for _, z in ipairs(NS.SelectedZones()) do if z == "Durotar" then n = n + 1 end end
@@ -250,8 +250,8 @@ local dmInCustom = false
 if customGroup then
   for _, z in ipairs(customGroup.zones) do if z == "Dire Maul" then dmInCustom = true end end
 end
-check("a built-in dungeon in BegDB.cities is not duplicated into Added by you", not dmInCustom)
-BegDB.zoneSel = {}
+check("a built-in dungeon in SuppressionRecruitmentDB.cities is not duplicated into Added by you", not dmInCustom)
+SuppressionRecruitmentDB.zoneSel = {}
 NS.SetZoneSelected("Dire Maul", true)
 check("selecting Dire Maul puts it in SelectedZones", #NS.SelectedZones() == 1 and NS.SelectedZones()[1] == "Dire Maul")
 check("SliceQuery formats Dire Maul with level and class",
@@ -282,8 +282,8 @@ NS.lastLoadedAt = nil
 NS.sentAt = {}
 NS.MailContact(bob)
 Fire("UI_ERROR_MESSAGE", 1, "Cap reached")
-check("a sender error pauses sending and spares the name", BegDB.paused == true and bob.status == "queued")
-BegDB.paused = false
+check("a sender error pauses sending and spares the name", SuppressionRecruitmentDB.paused == true and bob.status == "queued")
+SuppressionRecruitmentDB.paused = false
 
 GetInboxNumItems, GetInboxHeaderInfo = function() return 1 end, function() return nil, nil, "Bob", "Gold", 500, nil, nil, nil, nil, false end
 Fire("MAIL_INBOX_UPDATE")
@@ -299,25 +299,25 @@ local export = NS.BuildExport()
 check("the export lists every section", export:find("=== FUNDED (1) ===", 1, true) and export:find("=== TEMPLATES ===", 1, true)
   and export:find("=== MAIL TEMPLATES ===", 1, true) and export:find("them: [mail] Gold", 1, true))
 NS.activeContact = bob
-BegBuddyFrame:Show()
+SuppressionRecruitmentFrame:Show()
 NS.RefreshUINow()
-check("the window draws the open card", BegBuddyFrame.detail.name.text:find("Bob", 1, true) ~= nil
-  and BegBuddyFrame.detail.history.fs.text:find("[mail] Gold", 1, true) ~= nil)
-check("the tabs carry their counts", BegBuddyFrame.tabButtons[4].text.text:find("Funded 1", 1, true) ~= nil)
+check("the window draws the open card", SuppressionRecruitmentFrame.detail.name.text:find("Bob", 1, true) ~= nil
+  and SuppressionRecruitmentFrame.detail.history.fs.text:find("[mail] Gold", 1, true) ~= nil)
+check("the tabs carry their counts", SuppressionRecruitmentFrame.tabButtons[4].text.text:find("Funded 1", 1, true) ~= nil)
 NS.UI.ShowCopy("copy me")
-check("the copy box shows the text", BegBuddyCopy.box.text == "copy me")
+check("the copy box shows the text", SuppressionRecruitmentCopy.box.text == "copy me")
 NS.UI.ShowPopout(bob)
-check("the history popout opens on the card", BegBuddyPopout:IsShown() and BegBuddyPopout.title.text:find("Bob", 1, true) ~= nil)
+check("the history popout opens on the card", SuppressionRecruitmentPopout:IsShown() and SuppressionRecruitmentPopout.title.text:find("Bob", 1, true) ~= nil)
 
 -- WoW: Forever hides some chat text, names and /who answers: a hidden value changes nothing.
 client()
 Reset()
 EnableSecrets()
-local function contactCount() local n = 0; for _ in pairs(BegDB.contacts) do n = n + 1 end return n end
+local function contactCount() local n = 0; for _ in pairs(SuppressionRecruitmentDB.contacts) do n = n + 1 end return n end
 NS.EnsureContact("Bob", { level = 5 })
 local hiddenBob = NS.FindContact("Bob")
-BegDB.selectedCity = "Orgrimmar"
-BegDB.zoneSel = { Orgrimmar = true }
+SuppressionRecruitmentDB.selectedCity = "Orgrimmar"
+SuppressionRecruitmentDB.zoneSel = { Orgrimmar = true }
 WHO_RESULTS = { who(HIDDEN), who("Cat") }
 local added = NS.Harvest()
 check("a /who answer with a hidden name is skipped and the readable one is kept", added == 1 and NS.FindContact("Cat") ~= nil)

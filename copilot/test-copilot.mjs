@@ -1,4 +1,4 @@
-// BegBuddy Copilot — Comprehensive $0 unit & integration tests
+// Suppression Recruitment Copilot — Comprehensive $0 unit & integration tests
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -62,7 +62,7 @@ await test("sanitizes LLM reply (single line, strips closed & truncated <think>,
   assert.equal(trimmed, "😀".repeat(5));
 });
 
-// 2. LLM client & fallback tests (Cloudflare Workers AI default + DeepSeek)
+// 2. LLM client & fallback tests (Cloudflare Workers AI default + Muse Ember 1.1 High)
 await test("Cloudflare Workers AI auto-resolves account ID and calls Llama 3.1 8B Fast", async () => {
   const prevAcct = process.env.CLOUDFLARE_ACCOUNT_ID;
   delete process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -100,15 +100,11 @@ await test("Cloudflare Workers AI auto-resolves account ID and calls Llama 3.1 8
   }
 });
 
-await test("DeepSeek 200 OK returns sanitized reply with multi-turn context", async () => {
-  let capturedBody = null;
-  const mockFetch = async (_url, opts) => {
-    capturedBody = JSON.parse(opts.body);
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({ choices: [{ message: { content: '"tysm!! im right outside stormwind AH"' } }] }),
-    };
+await test("Muse Ember 1.1 High returns sanitized reply with multi-turn context (no API key needed)", async () => {
+  let capturedMessages = null;
+  const mockMuseRunner = async (messages) => {
+    capturedMessages = messages;
+    return '"tysm!! im right outside stormwind AH"';
   };
   const res = await generateReply({
     sender: "Shadow Dru",
@@ -117,14 +113,14 @@ await test("DeepSeek 200 OK returns sanitized reply with multi-turn context", as
       { dir: "out", text: "hey Shadow Dru! new to wow" },
       { dir: "in", text: "sure where r u" },
     ],
-    config: { preset: "deepseek", provider: "deepseek", model: "deepseek-chat", apiKey: "sk-test-123456", location: "Stormwind AH" },
-    fetchImpl: mockFetch,
+    config: { preset: "muse-ember", provider: "muse", model: "muse-ember-1.1", location: "Stormwind AH" },
+    museRunner: mockMuseRunner,
   });
   assert.equal(res.reply, "tysm!! im right outside stormwind AH");
-  assert.equal(res.source, "deepseek-chat");
+  assert.equal(res.source, "muse-ember-1.1");
   assert.equal(res.error, null);
   assert.equal(res.skip, false);
-  assert.equal(capturedBody.messages.length, 3); // system + out + in
+  assert.equal(capturedMessages.length, 3); // system + out + in
 });
 
 await test("Cloudflare 401 falls back cleanly with actionable Workers AI token hint", async () => {
@@ -153,7 +149,7 @@ await test("Hostile/decline whisper is flagged skip=true", () => {
 
 // 3. End-to-end file tailing, clipboard & HTTP API test
 await test("File tailing + auto-copy + HTTP API work end-to-end", async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "begbuddy-copilot-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "suppression-copilot-"));
   const logFile = path.join(tmpDir, "WoWChatLog.txt");
   const cfgFile = path.join(tmpDir, "config.local.json");
   // Seed old line before attaching (must be ignored by EOF tailing)
@@ -214,14 +210,18 @@ await test("File tailing + auto-copy + HTTP API work end-to-end", async () => {
     assert.equal(cfgRes.config.apiKeyMasked, "****9999");
     assert.ok(!JSON.stringify(cfgRes).includes("sk-secret-9999")); // never leaks full key!
 
-    // Switching to deepseek preset must NOT reuse the cloudflare token
-    const dsRes = await (await fetch(`${base}/api/config`, {
+    // Switching to muse-ember preset uses local Muse ($0) and preserves cloudflare token
+    const museRes = await (await fetch(`${base}/api/config`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preset: "deepseek", apiKey: "ds-key-7777" }),
+      body: JSON.stringify({ preset: "muse-ember", apiKey: "ignored-muse-key" }),
     })).json();
-    assert.equal(dsRes.config.provider, "deepseek");
-    assert.equal(dsRes.config.apiKeyMasked, "****7777");
+    assert.equal(museRes.config.provider, "muse");
+    assert.equal(museRes.config.model, "muse-ember-1.1");
+    assert.equal(museRes.config.apiKeySet, true);
+    assert.equal(museRes.config.apiKeyMasked, "local ($0)");
+    const savedCfg = JSON.parse(fs.readFileSync(cfgFile, "utf8"));
+    assert.equal(savedCfg.apiKeys.muse, undefined);
     // Switching back to cloudflare preserves its separate token
     const cfBack = await (await fetch(`${base}/api/config`, {
       method: "POST",
@@ -239,7 +239,7 @@ await test("File tailing + auto-copy + HTTP API work end-to-end", async () => {
     assert.equal(testRes.item.sender, "TestPal");
 
     const html = await (await fetch(`${base}/`)).text();
-    assert.match(html, /BegBuddy Copilot/);
+    assert.match(html, /Suppression Recruitment Copilot/);
   } finally {
     server.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
