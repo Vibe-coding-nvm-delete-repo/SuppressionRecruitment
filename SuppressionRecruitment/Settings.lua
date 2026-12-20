@@ -132,5 +132,5 @@ function S.Register()
     home = "General", commands = commands, print = ns.Print,
     pages = pages, profile = profile(),
   })
-  Z.Slash(S.def, "SUPPRESSIONRECRUITMENT", { "/sr", "/suppressionrecruitment", "/beg", "/begbuddy" })
+  Z.Slash(S.def, "SUPPRESSIONRECRUITMENT", { "/sr", "/suppressionrecruitment" })
 end

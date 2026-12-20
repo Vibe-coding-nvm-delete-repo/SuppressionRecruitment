@@ -17,8 +17,6 @@ Suppression Recruitment runs `/who` scans in zones you choose and keeps a contac
 
 ## Commands
 
-`/beg` and `/begbuddy` remain available as legacy aliases for `/sr`.
-
 | Command | Effect |
 |---|---|
 | `/sr` | Open or close Suppression Recruitment |
@@ -43,7 +41,7 @@ Suppression Recruitment runs `/who` scans in zones you choose and keeps a contac
 
 Suppression Recruitment is one of the Zip addons. Open its settings at Esc > Options > AddOns > Zip. Each Zip addon has its own tab, with pages, Profiles and shared Window controls for locking, sizing and resetting position. Suppression Recruitment works on its own; it does not need another Zip addon.
 
-Use `/sr open`, `/sr settings`, `/sr lock`, `/sr unlock`, `/sr reset`, `/sr scale`, `/sr minimap`, `/sr profile`, `/sr list` or `/sr help` for shared Zip commands (legacy `/beg` works as an alias). The Zip minimap button opens an addon with a left click, opens settings with a right click, and can be dragged to move. Use `minimap` to hide or show it.
+Use `/sr open`, `/sr settings`, `/sr lock`, `/sr unlock`, `/sr reset`, `/sr scale`, `/sr minimap`, `/sr profile`, `/sr list` or `/sr help` for shared Zip commands. The Zip minimap button opens an addon with a left click, opens settings with a right click, and can be dragged to move. Use `minimap` to hide or show it.
 
 Profiles save Suppression Recruitment settings under a name, load them on any character, or reset them to defaults. Profiles do not change records, history or contacts. Shared settings words are machine translated into German, French, Spanish, Russian, Portuguese, Italian, Korean and Chinese. Addon text is English.
 

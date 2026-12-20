@@ -60,7 +60,7 @@ Whisper and Mail templates support 16 variables (with automatic whitespace clean
 
 ## Use
 
-Primary slash command is `/sr` (legacy `/beg` and `/begbuddy` remain available as aliases).
+Primary slash command is `/sr`.
 
 | Command | Effect |
 |---|---|

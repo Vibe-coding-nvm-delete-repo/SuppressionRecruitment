@@ -35,8 +35,8 @@ for i = 1, 6 do
 end
 eq("slash /sr registered", slashes["/sr"], true)
 eq("slash /suppressionrecruitment registered", slashes["/suppressionrecruitment"], true)
-eq("slash /beg alias registered", slashes["/beg"], true)
-eq("slash /begbuddy alias registered", slashes["/begbuddy"], true)
+eq("slash /beg removed", slashes["/beg"], nil)
+eq("slash /begbuddy removed", slashes["/begbuddy"], nil)
 
 -- 2. onlyGuildless harvest skip + accurate ScanMessage skip counts
 Reset()
