@@ -23,19 +23,20 @@ end
 
 -- The starting list: Chris's seven first, exactly as he wrote them, then a friendly extra set
 Reset()
-local expected = { "Tysm!", "Tysm!!! You're the best!", "Yes please!", "I'm in front of the AH!",
-  "I'm in front of the bank!", "I'm rich!!!", "Fuck yes tysm!" }
+local expected = { "Invite sent! Welcome!", "Sending a guild invite now!", "All classes & levels welcome!",
+  "Happy to answer any questions!", "We raid Tue/Thu 8pm ST.", "Whisper anytime if you want an invite!",
+  "What class/spec do you main?" }
 local q = SuppressionRecruitmentDB.quickMessages
 local firstSeven = true
 for i, text in ipairs(expected) do if not q[i] or q[i].text ~= text then firstSeven = false end end
-check("a new account starts with Chris's seven messages in order, worded exactly", firstSeven)
+check("a new account starts with recruitment quick messages in order", firstSeven)
 check("and a friendly set after them", #q > 7 and #q <= NS.QUICK_MAX)
 local friendly = true
-for _, want in ipairs({ "Thank you so much!", "Please!", "Where are you?", "One moment please!", "On my way!",
-  "Sorry, I can't right now.", "No thanks, I'm good!", "What do you need?" }) do
+for _, want in ipairs({ "No problem, GLHF!", "Welcome to the guild!",
+  "Let me know if you need an invite later!", "We're active leveling & dungeon groups.", "On my way!" }) do
   if not has(shownTexts(), want) then friendly = false end
 end
-check("covering thank you, please, where are you, one moment, on my way, sorry, no thanks and what do you need", friendly)
+check("covering invite, welcome, later invite, leveling & dungeon info and on my way", friendly)
 local fits = true
 for _, m in ipairs(q) do if #m.text > 255 or m.hidden then fits = false end end
 check("every starting message fits a whisper and is shown", fits)
@@ -102,7 +103,7 @@ local full, err = NS.AddQuick("one more")
 check("the list stops at its limit and says so", full == nil and err:find(tostring(NS.QUICK_MAX), 1, true) ~= nil)
 check("Delete removes one", NS.RemoveQuick(1) and #SuppressionRecruitmentDB.quickMessages == NS.QUICK_MAX - 1)
 NS.ResetQuick()
-check("Restore brings back the starting list", #SuppressionRecruitmentDB.quickMessages == #NS.DEFAULT_QUICK_MESSAGES and SuppressionRecruitmentDB.quickMessages[1].text == "Tysm!")
+check("Restore brings back the starting list", #SuppressionRecruitmentDB.quickMessages == #NS.DEFAULT_QUICK_MESSAGES and SuppressionRecruitmentDB.quickMessages[1].text == "Invite sent! Welcome!")
 
 -- The buttons in the main window
 Reset()
@@ -112,7 +113,7 @@ local f = SuppressionRecruitmentFrame
 NS.EnsureContact("Bob", { level = 5 })
 NS.EnsureContact("Ann", { level = 6 })
 NS.RefreshUINow()
-check("one button per shown message", #buttonTexts(f) == #NS.QuickShown() and buttonTexts(f)[1] == "Tysm!")
+check("one button per shown message", #buttonTexts(f) == #NS.QuickShown() and buttonTexts(f)[1] == "Invite sent! Welcome!")
 check("the buttons are live with nobody open, since the chat box may be the target", f.quick.strip.buttons[1].disabled == false)
 NS.inCombat = true
 NS.RefreshUINow()
@@ -122,7 +123,7 @@ NS.activeContact = NS.FindContact("Bob")
 NS.RefreshUINow()
 check("and live again after it", f.quick.strip.buttons[1].disabled == false)
 click(f.quick.strip.buttons[2])
-check("clicking a button whispers that message to the person open", sent[1] == "Bob:Tysm!!! You're the best!")
+check("clicking a button whispers that message to the person open", sent[1] == "Bob:Sending a guild invite now!")
 check("the strip makes room by lifting the history off the reply row", f.detail.history.point[3] > 34)
 NS.activeContact = nil
 NS.RefreshUINow()
@@ -241,7 +242,7 @@ NS.RefreshUINow()
 ChatEdit_GetActiveWindow = function() return box end
 chatBox("PARTY")
 click(f.quick.strip.buttons[1])
-check("a button click with the cursor in party chat and nobody open sends to party", last().kind == "PARTY" and last().text == "Tysm!")
+check("a button click with the cursor in party chat and nobody open sends to party", last().kind == "PARTY" and last().text == "Invite sent! Welcome!")
 ChatEdit_GetActiveWindow = nil
 box = nil
 
@@ -256,7 +257,7 @@ check("and opens it again", f.quick.strip:IsShown() == true and not SuppressionR
 BuildPage("quick")
 local page = NS.Settings.pages.quick
 check("the Quick messages page is in the settings home", ZipUI.Hub.Has("suppressionrecruitment/quick"))
-check("it lists every saved message", page.rows[1].box:GetText() == "Tysm!" and page.rows[#SuppressionRecruitmentDB.quickMessages].box:IsShown()
+check("it lists every saved message", page.rows[1].box:GetText() == "Invite sent! Welcome!" and page.rows[#SuppressionRecruitmentDB.quickMessages].box:IsShown()
   and not page.rows[#SuppressionRecruitmentDB.quickMessages + 1].box:IsShown())
 page.rows[1].box:SetText("Thanks a lot!")
 NS.FlushUI()
@@ -273,7 +274,7 @@ click(page.rows[2].up)
 check("Up moves it back", SuppressionRecruitmentDB.quickMessages[1].text == "Thanks a lot!")
 local before = #SuppressionRecruitmentDB.quickMessages
 click(page.rows[1].del)
-check("Delete drops it", #SuppressionRecruitmentDB.quickMessages == before - 1 and SuppressionRecruitmentDB.quickMessages[1].text == "Tysm!!! You're the best!")
+check("Delete drops it", #SuppressionRecruitmentDB.quickMessages == before - 1 and SuppressionRecruitmentDB.quickMessages[1].text == "Sending a guild invite now!")
 page.newBox:SetText("See you at the AH!")
 page.newBox.scripts.OnEnterPressed(page.newBox)
 check("a new message typed in the box is added on Enter", SuppressionRecruitmentDB.quickMessages[#SuppressionRecruitmentDB.quickMessages].text == "See you at the AH!"
@@ -287,9 +288,9 @@ local restore
 for _, fr in ipairs(FRAMES) do if fr.label and fr.label.text == "Restore the starting list" then restore = fr end end
 check("Restore the starting list is on the page", restore ~= nil)
 click(restore)
-check("the first click only arms it", #SuppressionRecruitmentDB.quickMessages ~= #NS.DEFAULT_QUICK_MESSAGES or SuppressionRecruitmentDB.quickMessages[1].text ~= "Tysm!")
+check("the first click only arms it", #SuppressionRecruitmentDB.quickMessages ~= #NS.DEFAULT_QUICK_MESSAGES or SuppressionRecruitmentDB.quickMessages[1].text ~= "Invite sent! Welcome!")
 click(restore)
-check("the second click restores the list", #SuppressionRecruitmentDB.quickMessages == #NS.DEFAULT_QUICK_MESSAGES and SuppressionRecruitmentDB.quickMessages[1].text == "Tysm!")
+check("the second click restores the list", #SuppressionRecruitmentDB.quickMessages == #NS.DEFAULT_QUICK_MESSAGES and SuppressionRecruitmentDB.quickMessages[1].text == "Invite sent! Welcome!")
 
 -- Kept through a settings reset
 Reset()

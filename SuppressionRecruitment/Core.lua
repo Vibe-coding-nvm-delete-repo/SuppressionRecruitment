@@ -5,7 +5,7 @@
 local ADDON, ns = ...
 
 ns.ADDON   = ADDON
-ns.ICON    = "Interface/Icons/INV_Misc_Coin_01"
+ns.ICON    = "Interface\\AddOns\\SuppressionRecruitment\\icon.tga"
 
 ----------------------------------------------------------------------
 -- State model
@@ -103,10 +103,10 @@ local DEFAULTS = {
     statsCohort = "level_class", -- the Cohorts subtab breakdown
     -- In-addon 1-click Smart Reply & Post-Trade Close-Out settings
     smartReplyPopup = true,
-    smartReplyLocation = "right outside the Stormwind AH steps",
+    smartReplyLocation = "happy to answer any questions!",
     postTradePopup = true,
-    postTradeThankYou = "tysm {name}!! appreciate the {gift} so much, gl out there!",
-    postTradeBigThankYou = "WHOA tysm {name}!! {gift} is insane, youre literally the best!!",
+    postTradeThankYou = "Thanks {name}! Welcome aboard — let us know if you need anything!",
+    postTradeBigThankYou = "Awesome {name}, welcome to the guild!! Glad to have you!",
     postTradeBigThreshold = 10000, -- copper (1g): trades >= this use Big Thank-You
     postTradeLeaveGroup = true,    -- 1-click Thanks + Leave button also leaves party
     postTradeAutoLeave = false,    -- optional: auto-leave 2-man party with trader on trade complete

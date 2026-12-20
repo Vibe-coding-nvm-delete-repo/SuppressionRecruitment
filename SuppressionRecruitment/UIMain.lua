@@ -17,45 +17,39 @@ local function NewMainFrame()
 end
 
 local function MainHeader(f)
-  -- Live Gold/Hour pill front and center in the top bar at all times.
+  -- Compact recruitment stat pill in top bar (sized to leave >= 10px gap to title & modeBtn).
   local gphBtn = CreateFrame("Button", nil, f, BACKDROP)
-  Style(gphBtn, 0.20, 0.15, 0.03, 0.96)
-  if gphBtn.SetBackdropBorderColor then gphBtn:SetBackdropBorderColor(0.85, 0.68, 0.16, 1) end
+  Style(gphBtn, 0.13, 0.10, 0.06, 0.96)
+  if gphBtn.SetBackdropBorderColor then gphBtn:SetBackdropBorderColor(0.55, 0.44, 0.24, 0.85) end
   gphBtn:SetHeight(24)
-  gphBtn:SetWidth(190)
+  gphBtn:SetWidth(148)
   gphBtn:SetPoint("LEFT", f.title, "RIGHT", 14, 0)
-  gphBtn.text = gphBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  gphBtn.text = gphBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   gphBtn.text:SetPoint("CENTER")
-  gphBtn.text:SetText(WithIcon("gph", "|cffffd100Gold/hr: 0c|r"))
+  gphBtn.text:SetText(WithIcon("gph", "|cffe8c266Recruited: 0|r"))
   gphBtn:SetScript("OnClick", function()
     f.activeTab = "stats"
     ns.RefreshUI()
     ns.FlushUI()
   end)
   gphBtn:SetScript("OnEnter", function(self)
-    if self.SetBackdropColor then self:SetBackdropColor(0.28, 0.21, 0.04, 1) end
+    if self.SetBackdropColor then self:SetBackdropColor(0.22, 0.17, 0.09, 1) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:SetText("Gold per Hour (from 1st message sent)", 1, 0.82, 0)
-    if ns.GoldPerHour and ns.Coins then
-      local _, totalGold, activeSec, firstAt, sessGph, sessGold, sessSec, allActiveGph = ns.GoldPerHour()
-      if sessSec and sessSec > 0 then
-        GameTooltip:AddLine(string.format("This session: %s / hr  (%s over %.0f min)", ns.Coins(math.floor(sessGph)), ns.Coins(sessGold), sessSec / 60), 0.5, 0.95, 0.5)
-      end
-      if firstAt then
-        GameTooltip:AddLine(string.format("All-time (active): %s / hr  (%s over %.1f active hrs)", ns.Coins(math.floor(allActiveGph or 0)), ns.Coins(totalGold), activeSec / 3600), 1, 1, 1)
-      else
-        GameTooltip:AddLine("Send your first message to start tracking Gold/hr.", 0.8, 0.8, 0.8)
-      end
+    GameTooltip:SetText("Recruitment Summary", 0.36, 0.78, 1)
+    if ns.Stats then
       local st = ns.Stats()
       local fn = st.funnel
-      local gpr = fn.replied > 0 and math.floor(fn.gold / fn.replied) or 0
-      GameTooltip:AddLine(string.format("Gold/reply: %s   Items: %d   Recruited: %d", ns.Coins(gpr), fn.items or 0, fn.funded or 0), 0.85, 0.85, 0.88)
+      local rate = fn.asked > 0 and (fn.funded / fn.asked * 100) or 0
+      GameTooltip:AddLine(string.format("Recruited: %d  (%.1f%% of %d asked)", fn.funded or 0, rate, fn.asked or 0), 0.5, 0.95, 0.5)
+      GameTooltip:AddLine(string.format("Replied: %d   Queued: %d   Found: %d", fn.replied or 0, (ns.Counts().queued or 0), fn.found or 0), 0.9, 0.9, 0.92)
     end
     GameTooltip:AddLine("Click to open Analytics & Cohorts.", 0.36, 0.78, 1)
     GameTooltip:Show()
   end)
   gphBtn:SetScript("OnLeave", function(self)
-    if self.SetBackdropColor then self:SetBackdropColor(0.20, 0.15, 0.03, 0.96) end
+    if self.SetBackdropColor then self:SetBackdropColor(0.13, 0.10, 0.06, 0.96) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.55, 0.44, 0.24, 0.85) end
     GameTooltip:Hide()
   end)
   f.gphBtn = gphBtn
@@ -101,7 +95,7 @@ local function MainHeader(f)
 
   -- Whisper or mail. Mail turns on by itself while a mailbox is open; this
   -- switches back to whispers there if you want.
-  local modeBtn = MakeButton(f, "", 148)
+  local modeBtn = MakeButton(f, "", 138)
   modeBtn:SetPoint("RIGHT", copilotBtn, "LEFT", -6, 0)
   modeBtn:SetScript("OnClick", function()
     if not ns.mail.open then
@@ -119,7 +113,7 @@ end
 -- where, which ranges, and what the next click does.
 local function NewScanPanel(f)
   local panel = CreateFrame("Frame", nil, f, BACKDROP)
-  Style(panel, 0.055, 0.055, 0.07, 0.95)
+  Style(panel, 0.10, 0.082, 0.055, 0.95)
   panel:SetPoint("TOPLEFT", 12, -42)
   panel:SetPoint("TOPRIGHT", -12, -42)
   panel:SetHeight(114)
@@ -436,7 +430,7 @@ end
 
 local function DetailHeader(f)
   local detail = CreateFrame("Frame", nil, f, BACKDROP)
-  Style(detail, 0.05, 0.05, 0.06, 0.85)
+  Style(detail, 0.095, 0.078, 0.052, 0.92)
   detail:SetPoint("TOPLEFT", f.list, "TOPRIGHT", 8, 28)
   detail:SetPoint("BOTTOMRIGHT", -12, 78)
   f.detail = detail
@@ -609,14 +603,14 @@ local function BottomStatus(f)
   hint:SetPoint("BOTTOMLEFT", 12, 54)
   hint:SetPoint("BOTTOMRIGHT", -480, 54)
   hint:SetJustifyH("LEFT")
-  hint:SetTextColor(ACCENT[1], ACCENT[2], ACCENT[3])
+  hint:SetTextColor(0.76, 0.70, 0.58)
   f.hint = hint
 
   local status = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   status:SetPoint("BOTTOMLEFT", 12, 24)
   status:SetPoint("BOTTOMRIGHT", -540, 24)
   status:SetJustifyH("LEFT")
-  status:SetTextColor(DIM[1], DIM[2], DIM[3])
+  status:SetTextColor(0.88, 0.84, 0.76)
   f.status = status
 end
 
@@ -630,28 +624,28 @@ local function BottomButtons(f)
   end)
   f.pauseBtn = pauseBtn
 
-  -- Prominent, high-visibility primary CTA: one click, one whisper (or mail).
+  -- Refined antique-gold primary CTA: one click, one whisper (or mail).
   local autoBtn = CreateFrame("Button", nil, f, BACKDROP)
-  Style(autoBtn, 0.10, 0.42, 0.20, 0.98)
-  if autoBtn.SetBackdropBorderColor then autoBtn:SetBackdropBorderColor(0.30, 0.85, 0.45, 1) end
+  Style(autoBtn, 0.26, 0.20, 0.09, 0.98)
+  if autoBtn.SetBackdropBorderColor then autoBtn:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
   autoBtn:SetSize(236, 36)
   autoBtn:SetPoint("RIGHT", pauseBtn, "LEFT", -8, 0)
   autoBtn.text = autoBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   autoBtn.text:SetPoint("CENTER")
-  autoBtn.text:SetText(WithIcon("auto", "AUTO SEND NEXT"))
+  autoBtn.text:SetText(WithIcon("auto", "|cffffe29aAUTO SEND NEXT|r"))
   function autoBtn:SetLabel(s) self.text:SetText(s) end
   autoBtn:SetScript("OnEnter", function(self)
     if not self:IsEnabled() or not self.SetBackdropColor then return end
-    if self.ctaMode == "mail" then self:SetBackdropColor(0.62, 0.44, 0.10, 1)
-    elseif self.ctaMode == "paused" then self:SetBackdropColor(0.45, 0.14, 0.14, 1)
-    else self:SetBackdropColor(0.15, 0.56, 0.28, 1) end
+    if self.ctaMode == "mail" then self:SetBackdropColor(0.38, 0.28, 0.11, 1)
+    elseif self.ctaMode == "paused" then self:SetBackdropColor(0.36, 0.14, 0.12, 1)
+    else self:SetBackdropColor(0.35, 0.27, 0.12, 1) end
   end)
   autoBtn:SetScript("OnLeave", function(self)
     if not self.SetBackdropColor then return end
-    if self.ctaMode == "mail" then self:SetBackdropColor(0.48, 0.34, 0.06, 0.98)
-    elseif self.ctaMode == "paused" then self:SetBackdropColor(0.35, 0.10, 0.10, 0.95)
-    elseif self.ctaMode == "empty" then self:SetBackdropColor(0.14, 0.14, 0.16, 0.90)
-    else self:SetBackdropColor(0.10, 0.42, 0.20, 0.98) end
+    if self.ctaMode == "mail" then self:SetBackdropColor(0.28, 0.21, 0.09, 0.98)
+    elseif self.ctaMode == "paused" then self:SetBackdropColor(0.28, 0.11, 0.10, 0.95)
+    elseif self.ctaMode == "empty" then self:SetBackdropColor(0.11, 0.09, 0.06, 0.90)
+    else self:SetBackdropColor(0.26, 0.20, 0.09, 0.98) end
   end)
   autoBtn:SetScript("OnMouseDown", function(self)
     if self:IsEnabled() then self.text:SetPoint("CENTER", 1, -1) end
@@ -717,7 +711,7 @@ end
 
 local function MakeTeamPane(f)
   local pane = CreateFrame("Frame", nil, f, BACKDROP)
-  Style(pane, 0.05, 0.05, 0.06, 0.90)
+  Style(pane, 0.095, 0.078, 0.052, 0.94)
   pane:SetPoint("TOPLEFT", 12, -192)
   pane:SetPoint("BOTTOMRIGHT", -12, 78)
   pane:Hide()

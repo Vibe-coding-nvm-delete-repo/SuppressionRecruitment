@@ -448,98 +448,98 @@ local function LocationText()
   if type(s.smartReplyLocation) == "string" and s.smartReplyLocation ~= "" then
     return s.smartReplyLocation
   end
-  return "right outside the Stormwind AH steps"
+  return "happy to answer any questions!"
 end
 
 ns.SMART_ACTION_BUILDERS = {
   leave_group = function()
     return
       { id = "leave",        label = "Leave group",          leave = true, dismiss = true, tone = "go" },
-      { id = "thanks_leave", label = "Thanks + Leave",       reply = "tysm again!! gl out there <3", leave = true, dismiss = true, tone = "go" },
+      { id = "thanks_leave", label = "Thanks + Leave",       reply = "Thanks again, GLHF!", leave = true, dismiss = true, tone = "go" },
       { id = "open",         label = "Open",                 open = true, tone = "neutral" }
   end,
 
   hostile = function()
     return
       { id = "silent_dec",   label = "Mark Declined",        decline = true, dismiss = true, tone = "danger" },
-      { id = "polite_exit",  label = "Polite exit + Decline",reply = "my bad sorry for bothering u, gl!", decline = true, dismiss = true, tone = "warn" },
+      { id = "polite_exit",  label = "Polite exit + Decline",reply = "No worries, sorry to bother you — GLHF!", decline = true, dismiss = true, tone = "warn" },
       { id = "block",        label = "Block",                block = true, dismiss = true, tone = "danger" }
   end,
 
   unavailable = function()
     return
-      { id = "polite_exit",  label = "Polite exit + Decline",reply = "all good no worries at all, gl out there!", decline = true, dismiss = true, tone = "warn" },
-      { id = "ask_mail",     label = "Ask Mail",             reply = "no worries at all! if u ever pass a mailbox id really appreciate it, gl!", dismiss = true, tone = "neutral" },
+      { id = "polite_exit",  label = "Polite exit + Decline",reply = "All good, no worries at all — GLHF!", decline = true, dismiss = true, tone = "warn" },
+      { id = "ask_mail",     label = "Follow-up Later",      reply = "No worries! Whisper anytime if you ever want an invite later, GLHF!", dismiss = true, tone = "neutral" },
       { id = "silent_dec",   label = "Mark Declined",        decline = true, dismiss = true, tone = "neutral" }
   end,
 
   decline = function()
     return
-      { id = "polite_exit",  label = "Polite exit + Decline",reply = "all good no worries, gl out there!", decline = true, dismiss = true, tone = "warn" },
+      { id = "polite_exit",  label = "Polite exit + Decline",reply = "All good, no worries — GLHF!", decline = true, dismiss = true, tone = "warn" },
       { id = "silent_dec",   label = "Mark Declined",        decline = true, dismiss = true, tone = "neutral" },
       { id = "open",         label = "Open",                 open = true, tone = "neutral" }
   end,
 
   skeptic = function()
     return
-      { id = "not_bot",      label = "Say: not a bot",       reply = "haha not a bot! just new & nervous lol, totally fine if not!", dismiss = true, tone = "warn" },
-      { id = "polite_exit",  label = "Polite exit + Decline",reply = "haha fair enough, sorry for bothering u! gl out there", decline = true, dismiss = true, tone = "warn" },
+      { id = "not_bot",      label = "Say: not a bot",       reply = "Haha not a bot — just recruiting manually! Happy to answer any questions.", dismiss = true, tone = "warn" },
+      { id = "polite_exit",  label = "Polite exit + Decline",reply = "Haha fair enough, sorry for bothering you! GLHF!", decline = true, dismiss = true, tone = "warn" },
       { id = "silent_dec",   label = "Mark Declined",        decline = true, dismiss = true, tone = "neutral" }
   end,
 
   mail = function(_, loc)
     return
-      { id = "mail_ok",      label = "Mail works! tysm",     reply = "mail works awesome!! tysm, really appreciate it!", dismiss = true, tone = "go" },
-      { id = "loc",          label = "Send Location",        reply = "tysm!! mail works great or im " .. loc .. " if ur nearby!", dismiss = true, tone = "go" },
+      { id = "mail_ok",      label = "Sounds good!",         reply = "Sounds good! Whisper anytime when you're ready for an invite!", dismiss = true, tone = "go" },
+      { id = "loc",          label = "Send Info",            reply = "Great! " .. loc, dismiss = true, tone = "go" },
       { id = "open",         label = "Open",                 open = true, tone = "neutral" }
   end,
 
   invite = function(_, loc)
     return
-      { id = "inv_loc",      label = "Invite + Location",    invite = true, reply = "tysm!! inv sent, im " .. loc, dismiss = true, tone = "go" },
+      { id = "inv_loc",      label = "Invite + Info",        invite = true, reply = "Invite sent! " .. loc, dismiss = true, tone = "go" },
       { id = "inv_only",     label = "Invite only",          invite = true, dismiss = true, tone = "go" },
-      { id = "loc",          label = "Send Location",        reply = "tysm! im " .. loc, dismiss = true, tone = "neutral" }
+      { id = "loc",          label = "Send Info",            reply = "Sounds good! " .. loc, dismiss = true, tone = "neutral" }
   end,
 
   location = function(_, loc)
     return
-      { id = "loc",          label = "Send Location",        reply = "tysm! im " .. loc .. ", can i inv u?", dismiss = true, tone = "go" },
-      { id = "inv_loc",      label = "Invite + Location",    invite = true, reply = "tysm!! inv sent, im " .. loc, dismiss = true, tone = "go" },
+      { id = "loc",          label = "Send Info",            reply = loc .. " Can I send you a guild invite?", dismiss = true, tone = "go" },
+      { id = "inv_loc",      label = "Invite + Info",        invite = true, reply = "Invite sent! " .. loc, dismiss = true, tone = "go" },
       { id = "open",         label = "Open",                 open = true, tone = "neutral" }
   end,
 
   arriving = function(_, loc)
     return
-      { id = "here",         label = "Right here! tysm",     reply = "tysm!! right here, appreciate it so much!", dismiss = true, tone = "go" },
-      { id = "inv_loc",      label = "Invite + Location",    invite = true, reply = "inv sent! im " .. loc, dismiss = true, tone = "go" },
+      { id = "here",         label = "Welcome!",             reply = "Awesome, glad to have you! Welcome!", dismiss = true, tone = "go" },
+      { id = "inv_loc",      label = "Invite + Info",        invite = true, reply = "Invite sent! " .. loc, dismiss = true, tone = "go" },
       { id = "open",         label = "Open",                 open = true, tone = "neutral" }
   end,
 
   willing = function(_, loc)
     return
-      { id = "loc",          label = "Send Location",        reply = "tysm!! im " .. loc .. ", can i inv u?", dismiss = true, tone = "go" },
-      { id = "inv_loc",      label = "Invite + Location",    invite = true, reply = "tysm!! inv sent, im " .. loc, dismiss = true, tone = "go" },
-      { id = "yes_plz",      label = "Yes plz! tysm",        reply = "yes plz!! tysm, really appreciate it!", dismiss = true, tone = "go" }
+      { id = "loc",          label = "Send Info",            reply = loc .. " Want me to send a guild invite?", dismiss = true, tone = "go" },
+      { id = "inv_loc",      label = "Invite + Info",        invite = true, reply = "Invite sent! " .. loc, dismiss = true, tone = "go" },
+      { id = "yes_plz",      label = "Welcome!",             reply = "Awesome! What class/spec do you main?", dismiss = true, tone = "go" }
   end,
 
   question = function(_, loc)
     return
-      { id = "amt",          label = "Reply: 1-2s / bag",    reply = "honestly even 1-2 silver or a spare bag/wand helps a ton, tysm!", dismiss = true, tone = "go" },
-      { id = "loc",          label = "Send Location",        reply = "im " .. loc .. " if u have a sec, tysm!", dismiss = true, tone = "go" },
+      { id = "amt",          label = "Reply: guild info",    reply = "All classes & levels welcome — friendly leveling & raiding! " .. loc, dismiss = true, tone = "go" },
+      { id = "loc",          label = "Send Info",            reply = loc, dismiss = true, tone = "go" },
       { id = "open",         label = "Open",                 open = true, tone = "neutral" }
   end,
 
   closing = function()
     return
-      { id = "thanks_gl",    label = "Thanks + GL",          reply = "tysm again!! gl out there <3", dismiss = true, tone = "neutral" },
+      { id = "thanks_gl",    label = "Thanks + GL",          reply = "Thanks, GLHF!", dismiss = true, tone = "neutral" },
       { id = "dismiss",      label = "Dismiss",              dismiss = true, tone = "neutral" },
       { id = "open",         label = "Open",                 open = true, tone = "neutral" }
   end,
 
   general = function(_, loc)
     return
-      { id = "checkin",      label = "Friendly check-in",    reply = "hey! totally fine if u cant, just thought id ask :)", dismiss = true, tone = "neutral" },
-      { id = "loc",          label = "Send Location",        reply = "im " .. loc .. " if u have a sec, tysm!", dismiss = true, tone = "go" },
+      { id = "checkin",      label = "Friendly check-in",    reply = "Hey! Totally fine if you're not looking, just thought I'd ask :)", dismiss = true, tone = "neutral" },
+      { id = "loc",          label = "Send Info",            reply = loc, dismiss = true, tone = "go" },
       { id = "silent_dec",   label = "Mark Declined",        decline = true, dismiss = true, tone = "warn" }
   end,
 }

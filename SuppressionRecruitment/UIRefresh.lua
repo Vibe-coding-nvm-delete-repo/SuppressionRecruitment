@@ -184,8 +184,13 @@ local function PaintTabs(f, counts)
       local on = (tab.id == f.activeTab)
       b.activeTab = on
       if b.SetBackdropColor then
-        if on then b:SetBackdropColor(0.16, 0.30, 0.40, 1)
-        else b:SetBackdropColor(0.12, 0.12, 0.14, 0.95) end
+        if on then
+          b:SetBackdropColor(0.22, 0.17, 0.09, 1)
+          if b.SetBackdropBorderColor then b:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
+        else
+          b:SetBackdropColor(0.12, 0.10, 0.07, 0.95)
+          if b.SetBackdropBorderColor then b:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55) end
+        end
       end
     end
   end
@@ -238,30 +243,41 @@ local function ShowTabBody(f)
   if f.statsTab then
     f.statsTab.activeTab = stats
     if f.statsTab.SetBackdropColor then
-      if stats then f.statsTab:SetBackdropColor(0.16, 0.30, 0.40, 1) else f.statsTab:SetBackdropColor(0.12, 0.12, 0.14, 0.95) end
+      if stats then
+        f.statsTab:SetBackdropColor(0.22, 0.17, 0.09, 1)
+        if f.statsTab.SetBackdropBorderColor then f.statsTab:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
+      else
+        f.statsTab:SetBackdropColor(0.12, 0.10, 0.07, 0.95)
+        if f.statsTab.SetBackdropBorderColor then f.statsTab:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55) end
+      end
     end
   end
   if f.teamTab then
     f.teamTab.activeTab = team
     if f.teamTab.SetBackdropColor then
-      if team then f.teamTab:SetBackdropColor(0.16, 0.30, 0.40, 1) else f.teamTab:SetBackdropColor(0.12, 0.12, 0.14, 0.95) end
+      if team then
+        f.teamTab:SetBackdropColor(0.22, 0.17, 0.09, 1)
+        if f.teamTab.SetBackdropBorderColor then f.teamTab:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
+      else
+        f.teamTab:SetBackdropColor(0.12, 0.10, 0.07, 0.95)
+        if f.teamTab.SetBackdropBorderColor then f.teamTab:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55) end
+      end
     end
   end
   return stats, team
 end
 
 local function PaintGphBadge(f)
-  if not f.gphBtn or not ns.GoldPerHour then return end
-  local gph, _, _, firstAt = ns.GoldPerHour()
+  if not f.gphBtn or not ns.Stats then return end
+  local st = ns.Stats()
+  local fn = st and st.funnel or {}
+  local rec = tonumber(fn.funded) or 0
+  local asked = tonumber(fn.asked) or 0
   local text
-  if not firstAt then
-    text = WithIcon("gph", "|cffffd100Gold/hr: 0c|r")
+  if asked > 0 then
+    text = WithIcon("gph", string.format("|cffe8c266Recruited: %d (%.0f%%)|r", rec, rec / asked * 100))
   else
-    local copper = math.floor(gph)
-    local g, s, c = math.floor(copper / 10000), math.floor((copper % 10000) / 100), copper % 100
-    local fmt = g > 0 and string.format("%dg %ds", g, s)
-      or (s > 0 and string.format("%ds %dc", s, c) or (c .. "c"))
-    text = WithIcon("gph", "|cffffd100Gold/hr: " .. fmt .. "|r")
+    text = WithIcon("gph", string.format("|cffe8c266Recruited: %d|r", rec))
   end
   f.gphBtn.text:SetText(text)
 end
@@ -390,7 +406,10 @@ end
 local function PaintNoContact(f)
   f.detail.inviteBtn:Hide()
   f.detail.friendBtn:Hide()
-  if f.detail.guildInviteBtn then f.detail.guildInviteBtn:Hide() end
+  if f.detail.guildInviteBtn then
+    f.detail.guildInviteBtn:Show()
+    f.detail.guildInviteBtn:Disable()
+  end
   f.detail.name:SetText("No contact selected")
   f.detail.meta:SetText("")
   if f.histSig ~= nil then
@@ -436,31 +455,31 @@ local function PaintAutoButton(f, mailing)
   local btn = f.autoBtn
   if SuppressionRecruitmentDB.paused then
     btn.ctaMode = "paused"
-    btn:SetLabel(WithIcon(mailing and "automail" or "auto", "|cffff8080PAUSED - Click Resume|r"))
-    if btn.SetBackdropColor then btn:SetBackdropColor(0.35, 0.10, 0.10, 0.95) end
-    if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(0.85, 0.25, 0.25, 1) end
+    btn:SetLabel(WithIcon(mailing and "automail" or "auto", "|cffff9a8aPAUSED - Click Resume|r"))
+    if btn.SetBackdropColor then btn:SetBackdropColor(0.28, 0.11, 0.10, 0.95) end
+    if btn.SetBackdropBorderColor then btn:SetBackdropBorderColor(0.75, 0.32, 0.28, 0.95) end
   elseif mailing then
     btn.ctaMode = left == 0 and "empty" or "mail"
-    btn:SetLabel(WithIcon("automail", busyMail and "|cffffd100SENDING MAIL...|r"
-      or string.format("|cffffe066MAIL NEXT (%d)|r", left)))
+    btn:SetLabel(WithIcon("automail", busyMail and "|cffe8c266SENDING MAIL...|r"
+      or string.format("|cffffe29aMAIL NEXT (%d)|r", left)))
     if btn.SetBackdropColor then
-      if left == 0 then btn:SetBackdropColor(0.14, 0.14, 0.16, 0.90)
-      else btn:SetBackdropColor(0.48, 0.34, 0.06, 0.98) end
+      if left == 0 then btn:SetBackdropColor(0.11, 0.09, 0.06, 0.90)
+      else btn:SetBackdropColor(0.28, 0.21, 0.09, 0.98) end
     end
     if btn.SetBackdropBorderColor then
-      if left == 0 then btn:SetBackdropBorderColor(0.28, 0.28, 0.32, 1)
-      else btn:SetBackdropBorderColor(1.00, 0.82, 0.20, 1) end
+      if left == 0 then btn:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.45)
+      else btn:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
     end
   else
     btn.ctaMode = left == 0 and "empty" or "whisper"
-    btn:SetLabel(WithIcon("auto", string.format("|cffffffffAUTO SEND NEXT (%d)|r", left)))
+    btn:SetLabel(WithIcon("auto", string.format("|cffffe29aAUTO SEND NEXT (%d)|r", left)))
     if btn.SetBackdropColor then
-      if left == 0 then btn:SetBackdropColor(0.14, 0.14, 0.16, 0.90)
-      else btn:SetBackdropColor(0.10, 0.42, 0.20, 0.98) end
+      if left == 0 then btn:SetBackdropColor(0.11, 0.09, 0.06, 0.90)
+      else btn:SetBackdropColor(0.26, 0.20, 0.09, 0.98) end
     end
     if btn.SetBackdropBorderColor then
-      if left == 0 then btn:SetBackdropBorderColor(0.28, 0.28, 0.32, 1)
-      else btn:SetBackdropBorderColor(0.30, 0.85, 0.45, 1) end
+      if left == 0 then btn:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.45)
+      else btn:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
     end
   end
   if SuppressionRecruitmentDB.paused or left == 0 or busyMail then btn:Disable() else btn:Enable() end

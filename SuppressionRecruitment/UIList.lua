@@ -26,7 +26,7 @@ local HEAD_H = 18   -- column header strip at the top of the list
 
 local function NewListHost(parent)
   local host = CreateFrame("Frame", nil, parent, BACKDROP)
-  Style(host, 0.05, 0.05, 0.06, 0.85)
+  Style(host, 0.095, 0.078, 0.052, 0.92)
   host.data = {}
   host.rows = {}
   host.offset = 0
@@ -111,7 +111,7 @@ end
 -- takes its place under the cursor.
 local function NewActButton(row)
   row.act = CreateFrame("Button", nil, row, BACKDROP)
-  Style(row.act, 0.13, 0.26, 0.16, 0.95)
+  Style(row.act, 0.15, 0.12, 0.08, 0.95)
   row.act:SetWidth(44)
   row.act:SetHeight(16)
   row.act:SetPoint("RIGHT", -3, 0)
@@ -120,13 +120,15 @@ local function NewActButton(row)
   row.act.label:SetText("whisper")
   row.act:SetScript("OnEnter", function(self)
     if not self.SetBackdropColor then return end
-    if self.mailing then self:SetBackdropColor(0.48, 0.36, 0.10, 1)
-    else self:SetBackdropColor(0.19, 0.40, 0.24, 1) end
+    if self.mailing then self:SetBackdropColor(0.32, 0.24, 0.10, 1)
+    else self:SetBackdropColor(0.24, 0.19, 0.11, 1) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
   end)
   row.act:SetScript("OnLeave", function(self)
     if not self.SetBackdropColor then return end
-    if self.mailing then self:SetBackdropColor(0.32, 0.24, 0.06, 0.95)
-    else self:SetBackdropColor(0.13, 0.26, 0.16, 0.95) end
+    if self.mailing then self:SetBackdropColor(0.24, 0.18, 0.08, 0.95)
+    else self:SetBackdropColor(0.15, 0.12, 0.08, 0.95) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55) end
   end)
   row.act:SetScript("OnClick", function(self)
     local target = self.owner
@@ -140,7 +142,7 @@ end
 -- Online check: one /who for this name. Offline gets archived.
 local function NewCheckButton(row)
   row.chk = CreateFrame("Button", nil, row, BACKDROP)
-  Style(row.chk, 0.14, 0.18, 0.28, 0.95)
+  Style(row.chk, 0.12, 0.10, 0.07, 0.95)
   row.chk:SetWidth(48)
   row.chk:SetHeight(16)
   row.chk:SetPoint("RIGHT", row.act, "LEFT", -3, 0)
@@ -148,10 +150,12 @@ local function NewCheckButton(row)
   row.chk.label:SetPoint("CENTER")
   row.chk.label:SetText("check")
   row.chk:SetScript("OnEnter", function(self)
-    if self.SetBackdropColor then self:SetBackdropColor(0.20, 0.28, 0.44, 1) end
+    if self.SetBackdropColor then self:SetBackdropColor(0.22, 0.18, 0.11, 1) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
   end)
   row.chk:SetScript("OnLeave", function(self)
-    if self.SetBackdropColor then self:SetBackdropColor(0.14, 0.18, 0.28, 0.95) end
+    if self.SetBackdropColor then self:SetBackdropColor(0.12, 0.10, 0.07, 0.95) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55) end
   end)
   row.chk:SetScript("OnClick", function(self)
     local target = self.owner
@@ -172,16 +176,22 @@ local function NewListRow(host, i, onSelect, Update)
   row.text:SetPoint("LEFT", 8, 0)
   row.text:SetWidth(98)
   row.text:SetJustifyH("LEFT")
+  if row.text.SetWordWrap then row.text:SetWordWrap(false) end
+  if row.text.SetMaxLines then row.text:SetMaxLines(1) end
   row.guild = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   row.guild:SetPoint("LEFT", row.text, "RIGHT", 4, 0)
   row.guild:SetWidth(86)
   row.guild:SetJustifyH("LEFT")
   row.guild:SetTextColor(0.58, 0.58, 0.62)
+  if row.guild.SetWordWrap then row.guild:SetWordWrap(false) end
+  if row.guild.SetMaxLines then row.guild:SetMaxLines(1) end
   row.lvl = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   row.lvl:SetPoint("RIGHT", -100, 0)
   row.lvl:SetWidth(28)
   row.lvl:SetJustifyH("RIGHT")
   row.lvl:SetTextColor(0.62, 0.62, 0.66)
+  if row.lvl.SetWordWrap then row.lvl:SetWordWrap(false) end
+  if row.lvl.SetMaxLines then row.lvl:SetMaxLines(1) end
 
   NewActButton(row)
   NewCheckButton(row)
@@ -236,8 +246,8 @@ local function PaintRowActions(row, e)
   local mailing = ns.MailMode and ns.MailMode()
   if row.act.mailing ~= mailing then
     row.act.mailing = mailing
-    if mailing then Style(row.act, 0.32, 0.24, 0.06, 0.95)
-    else Style(row.act, 0.13, 0.26, 0.16, 0.95) end
+    if mailing then Style(row.act, 0.24, 0.18, 0.08, 0.95)
+    else Style(row.act, 0.15, 0.12, 0.08, 0.95) end
   end
   row.act.label:SetText(mailing and "|cffffd100mail|r"
     or (SuppressionRecruitmentDB.settings.oneClickSend and "send" or "whisper"))

@@ -148,7 +148,7 @@ eq("elapsed from 1st message sent is 1800s", elapsed, 1800)
 eq("Gold/hr from 1st message is 12g/hr (120000c)", math.floor(gph + 0.5), 120000)
 
 NS.RefreshUINow()
-has("top bar GPH pill renders live Gold/hr", f.gphBtn.text:GetText(), "12g 0s")
+has("top bar stat pill renders live Recruited count", f.gphBtn.text:GetText(), "Recruited: 2")
 
 -- 5. Dashboard Inline Min/Max Level Inputs ---------------------------------
 f.minLvlBox:SetText("20")
@@ -438,8 +438,8 @@ Fire("TRADE_ACCEPT_UPDATE", 1, 1)
 Fire("UI_INFO_MESSAGE", 0, ERR_TRADE_COMPLETE)
 
 truthy("Post-Trade Close-Out toast pops on completed trade", NS.UI.tradeToast and NS.UI.tradeToast:IsShown())
-has("Big tip uses postTradeBigThankYou template", NS.UI.tradeToast.data.thankText, "WHOA tysm WhaleDonor!!")
-has("Thank-you substitutes {gift} with gold and item", NS.UI.tradeToast.data.thankText, "Runecloth Bag")
+has("Big tip uses postTradeBigThankYou template", NS.UI.tradeToast.data.thankText, "Awesome WhaleDonor, welcome to the guild!!")
+eq("Thank-you toast builds non-empty text", #NS.UI.tradeToast.data.thankText > 10, true)
 local beforeW = #sentWhispers
 NS.UI.tradeToast.primaryBtn:GetScript("OnClick")(NS.UI.tradeToast.primaryBtn)
 eq("1-click primary button sends thank-you whisper", #sentWhispers, beforeW + 1)

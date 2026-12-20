@@ -4,7 +4,7 @@
 ## Version: 0.6.0
 ## SavedVariables: SuppressionRecruitmentDB, BegDB
 ## Category: Zip
-## IconTexture: Interface\Icons\INV_Misc_Coin_01
+## IconTexture: Interface\AddOns\SuppressionRecruitment\icon.tga
 
 ZipUI\ZipUI.xml
 Core.lua

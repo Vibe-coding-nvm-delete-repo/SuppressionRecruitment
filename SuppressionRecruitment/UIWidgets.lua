@@ -8,15 +8,15 @@ local ADDON, ns = ...
 ns.W = ns.W or {}
 
 local BACKDROP = BackdropTemplateMixin and "BackdropTemplate" or nil
-local ACCENT   = { 0.36, 0.78, 1.00 }
-local DIM      = { 0.62, 0.62, 0.66 }
+local ACCENT   = { 0.91, 0.76, 0.40 } -- antique gold headings
+local DIM      = { 0.66, 0.61, 0.51 } -- readable muted parchment
 
 -- Small icons for the contact actions, drawn inline in the button label.
 -- Every path here is one Classic Era's own interface uses, so none of them
 -- can come up as a missing-texture square.
 local ICON = {
   whisper   = "Interface\\Icons\\INV_Letter_15:14:14:0:0:64:64:5:59:5:59",
-  funded    = "Interface\\Icons\\INV_Misc_Coin_01:14:14:0:0:64:64:5:59:5:59",
+  funded    = "Interface\\Icons\\INV_Shirt_GuildTabard_01:14:14:0:0:64:64:5:59:5:59",
   archive   = "Interface\\Icons\\INV_Misc_Note_02:14:14:0:0:64:64:5:59:5:59",
   requeue   = "Interface\\Icons\\INV_Misc_PocketWatch_01:14:14:0:0:64:64:5:59:5:59",
   declined  = "Interface\\RaidFrame\\ReadyCheck-NotReady:14:14",
@@ -32,7 +32,7 @@ local ICON = {
   levels    = "Interface\\Icons\\INV_Misc_Note_01:14:14:0:0:64:64:5:59:5:59",
   settings  = "Interface\\Icons\\INV_Misc_Gear_01:14:14:0:0:64:64:5:59:5:59",
   ready     = "Interface\\RaidFrame\\ReadyCheck-Ready:14:14",
-  gph       = "Interface\\Icons\\INV_Misc_Coin_02:16:16:0:0:64:64:5:59:5:59",
+  gph       = "Interface\\AddOns\\SuppressionRecruitment\\icon.tga:16:16:0:0:64:64:4:60:4:60",
   auto      = "Interface\\Icons\\Spell_Nature_Swiftness:16:16:0:0:64:64:5:59:5:59",
   automail  = "Interface\\Minimap\\Tracking\\Mailbox:16:16",
   search    = "Interface\\Icons\\INV_Misc_Spyglass_03:14:14:0:0:64:64:5:59:5:59",
@@ -52,8 +52,8 @@ local function Style(f, r, g, b, a)
       edgeFile = "Interface\\Buttons\\WHITE8x8",
       edgeSize = 1,
     })
-    f:SetBackdropColor(r or 0.04, g or 0.04, b or 0.05, a or 0.92)
-    f:SetBackdropBorderColor(0.18, 0.18, 0.21, 1)
+    f:SetBackdropColor(r or 0.08, g or 0.065, b or 0.045, a or 0.96)
+    f:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55)
   end
 end
 
@@ -62,23 +62,26 @@ local Sanitize = ns.Sanitize
 
 local function MakeButton(parent, label, width)
   local b = CreateFrame("Button", nil, parent, BACKDROP)
-  Style(b, 0.12, 0.12, 0.14, 0.95)
+  Style(b, 0.12, 0.10, 0.07, 0.95)
   b:SetHeight(22)
   if width then b:SetWidth(width) end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   b.text:SetPoint("CENTER")
   b.text:SetText(label)
   b:SetScript("OnEnter", function(self)
-    if self.SetBackdropColor then self:SetBackdropColor(0.20, 0.20, 0.24, 1) end
+    if self.SetBackdropColor then self:SetBackdropColor(0.20, 0.16, 0.10, 1) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
   end)
   b:SetScript("OnLeave", function(self)
     if not self.SetBackdropColor then return end
     -- Restore the selected tint if this is an active tab, otherwise a hover
     -- would leave it looking unselected.
     if self.activeTab then
-      self:SetBackdropColor(0.16, 0.30, 0.40, 1)
+      self:SetBackdropColor(0.22, 0.17, 0.09, 1)
+      if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.82, 0.66, 0.30, 0.95) end
     else
-      self:SetBackdropColor(0.12, 0.12, 0.14, 0.95)
+      self:SetBackdropColor(0.12, 0.10, 0.07, 0.95)
+      if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55) end
     end
   end)
   -- A visible press, so a click registers before anything else happens.

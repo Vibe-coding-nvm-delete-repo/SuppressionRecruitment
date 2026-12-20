@@ -10,21 +10,18 @@ ns.QUICK_LEN = 255 -- the most a whisper can carry
 
 -- The starting set. A message is { text = "...", hidden = true } once the player hides it.
 ns.DEFAULT_QUICK_MESSAGES = {
-  "Tysm!",
-  "Tysm!!! You're the best!",
-  "Yes please!",
-  "I'm in front of the AH!",
-  "I'm in front of the bank!",
-  "I'm rich!!!",
-  "Fuck yes tysm!",
-  "Thank you so much!",
-  "Please!",
-  "Where are you?",
-  "One moment please!",
+  "Invite sent! Welcome!",
+  "Sending a guild invite now!",
+  "All classes & levels welcome!",
+  "Happy to answer any questions!",
+  "We raid Tue/Thu 8pm ST.",
+  "Whisper anytime if you want an invite!",
+  "What class/spec do you main?",
+  "No problem, GLHF!",
+  "Welcome to the guild!",
+  "Let me know if you need an invite later!",
+  "We're active leveling & dungeon groups.",
   "On my way!",
-  "Sorry, I can't right now.",
-  "No thanks, I'm good!",
-  "What do you need?",
 }
 
 local function Trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
