@@ -49,7 +49,7 @@ local function ReadWho(index)
   return a, tonumber(c), ns.ClassToken(e), e, f, guild, race
 end
 
--- Adds one /who result to the contacts. Returns "added", a skip reason
+-- Adds one /who result to the contacts. Returns "added", "autoarchived", a skip reason
 -- ("nonlatin", "known", "guildless", "guilded") or nil.
 local function HarvestOne(i, selfShort)
   local name, level, classToken, classStr, zone, guild, race = ReadWho(i)
@@ -62,13 +62,30 @@ local function HarvestOne(i, selfShort)
   if st.skipKnownPlayers and ns.IsKnownPlayer and ns.IsKnownPlayer(name) then return "known" end
   if st.skipGuildless and (not guild or guild == "") then return "guildless" end
   if st.onlyGuildless and guild and guild ~= "" then return "guilded" end
+
+  local info = {
+    level = level, classToken = classToken, class = classStr, zone = zone,
+    guild = guild or "", race = race,
+  }
+  -- Auto-filter archive: move guilded players straight to Archived without
+  -- ever overwriting terminal states (recruited/funded, declined, blocked).
+  if st.autoArchiveGuilded and guild and guild ~= "" then
+    local c, created = ns.EnsureContact(name, info)
+    if c and not ns.TERMINAL[c.status] then
+      local note = "Auto-archived: in guild <" .. guild .. ">"
+      if created or c.status == ns.STATUS.QUEUED then
+        ns.PushHistory(c, "sys", note)
+        ns.SetStatus(c, ns.STATUS.ARCHIVED, note)
+        return "autoarchived"
+      end
+    end
+    return created and "added" or nil
+  end
+
   -- EnsureContact leaves existing status alone, so anyone already
   -- declined / blocked / funded is never resurrected into the queue.
   -- Pass guild="" when unguilded so EnsureContact clears a stale guild.
-  local _, created = ns.EnsureContact(name, {
-    level = level, classToken = classToken, class = classStr, zone = zone,
-    guild = guild or "", race = race,
-  })
+  local _, created = ns.EnsureContact(name, info)
   return created and "added" or nil
 end
 
@@ -90,18 +107,20 @@ function ns.Harvest()
 
   local added = 0
   local skipped = 0
+  local autoArchived = 0
   local skipCounts = { nonlatin = 0, known = 0, guildless = 0, guilded = 0 }
   local selfShort = ns.selfName and ns.StrLower(ns.selfName) or nil
 
   for i = 1, shown do
     local result = HarvestOne(i, selfShort)
     if result == "added" then added = added + 1
+    elseif result == "autoarchived" then autoArchived = autoArchived + 1
     elseif skipCounts[result] ~= nil then
       skipped = skipped + 1
       skipCounts[result] = skipCounts[result] + 1
     end
   end
-  return added, shown, matched, skipped, skipCounts
+  return added, shown, matched, skipped, skipCounts, autoArchived
 end
 
 -- Dumps what this client actually gives us for one Who entry, so the field
@@ -308,8 +327,11 @@ local function CreditSlice(city, idx, sub, samePlan)
   if sub and q and q[1] == sub then table.remove(q, 1) end
 end
 
-local function ScanMessage(label, total, added, skipped, splitNote, skipCounts)
+local function ScanMessage(label, total, added, skipped, splitNote, skipCounts, autoArchived)
   local msg = string.format("%s: %d result(s), %d new name(s).", label, total or 0, added or 0)
+  if autoArchived and autoArchived > 0 then
+    msg = msg .. string.format(" Auto-archived %d guilded.", autoArchived)
+  end
   if skipped and skipped > 0 then
     local parts = {}
     if skipCounts then
@@ -355,7 +377,7 @@ function ns.OnWhoListUpdate()
   local city = ns.scan.city
   local samePlan = ns.scan.plan == ns.PlanKey()
 
-  local added, total, matched, skipped, skipCounts = ns.Harvest()
+  local added, total, matched, skipped, skipCounts, autoArchived = ns.Harvest()
 
   CreditSlice(city, idx, sub, samePlan)
 
@@ -367,10 +389,11 @@ function ns.OnWhoListUpdate()
 
   ns.lastScan = {
     added = added, total = total, matched = matched, skipped = skipped, skipCounts = skipCounts,
+    autoArchived = autoArchived,
     city = city, slice = idx, at = time(),
   }
 
-  ns.Print(ScanMessage(ScanLabel(idx, band, sub), total, added, skipped, splitNote, skipCounts))
+  ns.Print(ScanMessage(ScanLabel(idx, band, sub), total, added, skipped, splitNote, skipCounts, autoArchived))
 
   if ns.RefreshUI then ns.RefreshUI() end
 end

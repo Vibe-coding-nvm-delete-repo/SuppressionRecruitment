@@ -33,7 +33,7 @@ local EMPTY_TEXT = {
   queued    = "Nothing scanned yet.\n\n1. Tick one or more zones with the Zones button above.\n2. Click Scan next slice.\n\nOne click runs one /who query - the client does not allow more than that. When a zone is done the scan moves on to the next one you ticked.",
   contacted = "Nobody contacted yet.\n\nClick send next to a name in Queued (or select it and click Send whisper).",
   replied   = "No replies yet.\n\nIncoming whispers land here automatically and get a 'new' marker.",
-  funded    = "Nobody has funded you yet.",
+  funded    = "Nobody recruited yet.\n\nClick Recruited on a contact card (or auto-detected when they join the guild).",
   declined  = "Nobody has said no yet.\n\n'Not interested' moves people here, and they are never re-queued.",
   archived  = "Nothing archived yet.",
   blocked   = "Nobody blocked.",
@@ -43,8 +43,13 @@ local EMPTY_TEXT = {
 local function LastScanHint()
   local ls = ns.lastScan
   if ls and ls.at and (time() - ls.at) <= 30 then
-    local extra = (ls.skipped and ls.skipped > 0)
-      and string.format(", %d skipped", ls.skipped) or ""
+    local extra = ""
+    if ls.autoArchived and ls.autoArchived > 0 then
+      extra = extra .. string.format(", %d auto-archived", ls.autoArchived)
+    end
+    if ls.skipped and ls.skipped > 0 then
+      extra = extra .. string.format(", %d skipped", ls.skipped)
+    end
     return string.format("Last scan: %d result(s), %d new%s.",
       ls.total or 0, ls.added or 0, extra)
   end
@@ -186,20 +191,63 @@ local function PaintTabs(f, counts)
   end
 end
 
--- The Stats tab swaps the list and the card for the numbers; any other tab brings them back.
+local function PaintTeamPane(f)
+  local pane = f.teamPane
+  if not pane or not pane.body then return end
+  local log = (ns.TeamLog and ns.TeamLog()) or {}
+  if #log == 0 then
+    pane.body:SetText("|cff9a9a9aNo team recruitment events yet.\nEvents sync automatically across guild officers running Suppression Recruitment (prefix SUPRECRUIT, GUILD channel only).|r", 2, false)
+    return
+  end
+  local ACTION_COLOR = {
+    invited = "5cc8ff",
+    recruited = "ffd100",
+    joined = "7fe07f",
+    whispered = "d8d8dc",
+  }
+  local lines = {}
+  for i = 1, #log do
+    local e = log[i]
+    local stamp = (date and e.ts and date("%Y-%m-%d %H:%M", e.ts)) or tostring(e.ts or "")
+    local hex = ACTION_COLOR[e.action] or "d8d8dc"
+    local details = {}
+    if e.level then details[#details + 1] = "Lvl " .. tostring(e.level) end
+    if e.classToken then details[#details + 1] = tostring(e.classToken) end
+    if e.guild and e.guild ~= "" then details[#details + 1] = "<" .. tostring(e.guild) .. ">" end
+    lines[#lines + 1] = string.format("%-16s  %-14s  %-14s  |cff%s%-10s|r  %s",
+      stamp,
+      Sanitize(tostring(e.actor or "?")),
+      Sanitize(tostring(e.target or "?")),
+      hex,
+      tostring(e.action or "?"),
+      Sanitize(table.concat(details, " ")))
+  end
+  pane.body:SetText(table.concat(lines, "\n"), #lines, false)
+end
+
+-- The Stats/Team tabs swap the list and card for their own panes; any other tab brings them back.
 local function ShowTabBody(f)
   local stats = f.activeTab == "stats"
-  if f.searchBar then f.searchBar:SetShown(not stats) end
-  f.list:SetShown(not stats)
-  f.detail:SetShown(not stats)
+  local team  = f.activeTab == "team"
+  local showList = not stats and not team
+  if f.searchBar then f.searchBar:SetShown(showList) end
+  f.list:SetShown(showList)
+  f.detail:SetShown(showList)
   f.statsPane:SetShown(stats)
+  if f.teamPane then f.teamPane:SetShown(team) end
   if f.statsTab then
     f.statsTab.activeTab = stats
     if f.statsTab.SetBackdropColor then
       if stats then f.statsTab:SetBackdropColor(0.16, 0.30, 0.40, 1) else f.statsTab:SetBackdropColor(0.12, 0.12, 0.14, 0.95) end
     end
   end
-  return stats
+  if f.teamTab then
+    f.teamTab.activeTab = team
+    if f.teamTab.SetBackdropColor then
+      if team then f.teamTab:SetBackdropColor(0.16, 0.30, 0.40, 1) else f.teamTab:SetBackdropColor(0.12, 0.12, 0.14, 0.95) end
+    end
+  end
+  return stats, team
 end
 
 local function PaintGphBadge(f)
@@ -332,11 +380,17 @@ local function PaintContact(f, c)
   local talked = c.status == ns.STATUS.REPLIED or c.status == ns.STATUS.FUNDED
   f.detail.inviteBtn:SetShown(talked)
   f.detail.friendBtn:SetShown(talked)
+  if f.detail.guildInviteBtn then
+    local canInv = ns.CanGuildInviteNow and ns.CanGuildInviteNow()
+    f.detail.guildInviteBtn:Show()
+    if canInv then f.detail.guildInviteBtn:Enable() else f.detail.guildInviteBtn:Disable() end
+  end
 end
 
 local function PaintNoContact(f)
   f.detail.inviteBtn:Hide()
   f.detail.friendBtn:Hide()
+  if f.detail.guildInviteBtn then f.detail.guildInviteBtn:Hide() end
   f.detail.name:SetText("No contact selected")
   f.detail.meta:SetText("")
   if f.histSig ~= nil then
@@ -356,7 +410,7 @@ local function PaintStatusLine(f, counts)
   end
   f.status:SetText(string.format("%s%s%s   %s   %s   %s",
     unlock, combat, Count("queued", "queued"), Count("contacted", "contacted"),
-    Count("replied", "replied"), Count("funded", "funded")))
+    Count("replied", "replied"), Count("funded", "recruited")))
   f.pauseBtn:SetLabel(SuppressionRecruitmentDB.paused and "|cff7fe07fResume|r" or "Pause")
   return blockedNow
 end
@@ -456,15 +510,18 @@ function ns.RefreshUINow()
   PaintLevelInputs(f)
   PaintClass(f)
   PaintPlan(f)
+  if f.autoArchiveChk and f.autoArchiveChk.Refresh then f.autoArchiveChk:Refresh() end
 
   local counts = ns.Counts()
   PaintTabs(f, counts)
-  local statsOn = ShowTabBody(f)
-  if statsOn then W.PaintStats(f) else PaintFilterBar(f); PaintList(f) end
+  local statsOn, teamOn = ShowTabBody(f)
+  if statsOn then W.PaintStats(f)
+  elseif teamOn then PaintTeamPane(f)
+  else PaintFilterBar(f); PaintList(f) end
 
   local c = ns.activeContact
   local hasContact = c and SuppressionRecruitmentDB.contacts[c.key]
-  if statsOn then
+  if statsOn or teamOn then
     -- nothing to paint on the card while it is hidden
   elseif hasContact then PaintContact(f, c) else PaintNoContact(f) end
 

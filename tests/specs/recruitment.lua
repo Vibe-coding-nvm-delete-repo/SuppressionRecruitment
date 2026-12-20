@@ -116,3 +116,125 @@ f.hasGuildBtn.scripts.OnClick(f.hasGuildBtn)
 eq("UI guildFilter click 3 -> all", f.listFilters.guildFilter, "all")
 
 eq("SettingsScan has onlyGuildless default false", SuppressionRecruitmentDB.settings.onlyGuildless, false)
+
+-- 7. Sortable Guild column (ascending: unguilded last; descending: unguilded first)
+Reset()
+local g1 = NS.EnsureContact("Beta",  { level = 40, guild = "Zeta Guild" })
+local g2 = NS.EnsureContact("Alpha", { level = 30, guild = "Alpha Guild" })
+local g3 = NS.EnsureContact("Solo",  { level = 50 })
+SuppressionRecruitmentDB.settings.listSort = "guild"
+SuppressionRecruitmentDB.settings.listSortDesc = false
+local sAsc = NS.SortedList("queued")
+eq("guild sort asc [1] Alpha Guild", sAsc[1].name, "Alpha")
+eq("guild sort asc [2] Zeta Guild",  sAsc[2].name, "Beta")
+eq("guild sort asc [3] unguilded last", sAsc[3].name, "Solo")
+SuppressionRecruitmentDB.settings.listSortDesc = true
+local sDesc = NS.SortedList("queued")
+eq("guild sort desc [1] unguilded first", sDesc[1].name, "Solo")
+eq("guild sort desc [2] Zeta Guild", sDesc[2].name, "Beta")
+eq("guild sort desc [3] Alpha Guild", sDesc[3].name, "Alpha")
+-- UIList Guild header exists
+NS.UI.Open()
+local hasGuildHead = false
+for _, b in ipairs(NS.UI.frame.list.head or {}) do
+  if b.key == "guild" then hasGuildHead = true end
+end
+eq("UIList has clickable Guild column header", hasGuildHead, true)
+
+-- 8. Auto-filter archive checkbox & terminal-state safety
+Reset()
+local termDeclined = NS.EnsureContact("StayDeclined", { level = 40, guild = "Old" })
+NS.SetStatus(termDeclined, NS.STATUS.DECLINED)
+local wasQueued = NS.EnsureContact("WasQueued", { level = 35 })
+SuppressionRecruitmentDB.settings.autoArchiveGuilded = true
+whoRows = {
+  { fullName = "BrandNewGuilded", fullGuildName = "Raiders", level = 60, raceStr = "Human", classStr = "Mage", classFile = "MAGE", area = "Stormwind City" },
+  { fullName = "StayDeclined",    fullGuildName = "Raiders", level = 40, raceStr = "Human", classStr = "Mage", classFile = "MAGE", area = "Stormwind City" },
+  { fullName = "WasQueued",       fullGuildName = "Raiders", level = 35, raceStr = "Human", classStr = "Mage", classFile = "MAGE", area = "Stormwind City" },
+  { fullName = "BrandNewSolo",    fullGuildName = "",        level = 25, raceStr = "Dwarf", classStr = "Priest", classFile = "PRIEST", area = "Ironforge" },
+}
+C_FriendList.GetNumWhoResults = function() return #whoRows, #whoRows end
+C_FriendList.GetWhoInfo = function(i) return whoRows[i] end
+PRINTS = {}
+NS.scan.busy = true
+NS.scan.slice, NS.scan.city, NS.scan.plan = 1, "Stormwind City", NS.PlanKey()
+NS.OnWhoListUpdate()
+local bng = NS.FindContact("BrandNewGuilded")
+local bns = NS.FindContact("BrandNewSolo")
+eq("autoArchiveGuilded archives new guilded player", bng and bng.status, NS.STATUS.ARCHIVED)
+eq("autoArchiveGuilded archives previously queued guilded player", wasQueued.status, NS.STATUS.ARCHIVED)
+eq("autoArchiveGuilded never overwrites declined", termDeclined.status, NS.STATUS.DECLINED)
+eq("autoArchiveGuilded leaves solo player queued", bns and bns.status, NS.STATUS.QUEUED)
+has("ScanMessage reports auto-archived count", PRINTS[#PRINTS] or "", "Auto-archived 2 guilded")
+
+-- 9. Recruitment template vars: {guild_desc}, {raid_days}, {role_needed}
+GetGuildInfo = function() return "Suppression" end
+SuppressionRecruitmentDB.settings.guildDesc = "chill raiding"
+SuppressionRecruitmentDB.settings.raidDays = "Wed/Sun 7pm"
+SuppressionRecruitmentDB.settings.roleNeeded = "healers & locks"
+local sample = { name = "Vael", level = 60, class = "Priest" }
+local recMsg = NS.RenderTemplate(sample, "{name}: {myguild} ({guild_desc}) needs {role_needed} on {raid_days}.")
+eq("recruitment template renders custom vars", recMsg, "Vael: Suppression (chill raiding) needs healers & locks on Wed/Sun 7pm.")
+eq("default template is recruitment-flavored", (NS.DEFAULT_TEMPLATE:find("{myguild}", 1, true) ~= nil), true)
+
+-- 10. FUNDED = JOINED = RECRUITED aliases & Guild Invite gating/logging
+eq("STATUS.RECRUITED aliases funded", NS.STATUS.RECRUITED, "funded")
+eq("STATUS.JOINED aliases funded", NS.STATUS.JOINED, "funded")
+local tabLabel
+for _, t in ipairs(NS.TABS) do if t.id == "funded" then tabLabel = t.label end end
+eq("funded tab displays as Recruited", tabLabel, "Recruited")
+
+local invitedTarget = nil
+local oldIsInGuild, oldCanGuildInvite, oldC_GuildInfo = IsInGuild, CanGuildInvite, C_GuildInfo
+IsInGuild = function() return true end
+CanGuildInvite = function() return false end
+C_GuildInfo = { Invite = function(n) invitedTarget = n end }
+local canG, whyG = NS.CanGuildInviteNow()
+eq("GuildInvite blocked without permission", canG, false)
+eq("GuildInvite returns false when disallowed", NS.GuildInviteContact(sample), false)
+CanGuildInvite = function() return true end
+local gTarget = NS.EnsureContact("RecruitMe", { level = 55, classToken = "MAGE", guild = "" })
+eq("GuildInvite succeeds with permission", NS.GuildInviteContact(gTarget), true)
+eq("GuildInvite called API with RecruitMe", invitedTarget, "RecruitMe")
+IsInGuild, CanGuildInvite, C_GuildInfo = oldIsInGuild, oldCanGuildInvite, oldC_GuildInfo
+
+-- 11. GuildSync: encode/decode/sanitize/255-byte cap/dedupe/GUILD-only/system join/Team tab
+local sentAddon = {}
+local oldChatInfo = C_ChatInfo
+C_ChatInfo = {
+  RegisterAddonMessagePrefix = function() end,
+  SendAddonMessage = function(p, m, ch) sentAddon[#sentAddon + 1] = { p = p, m = m, ch = ch }; return true end,
+}
+local longGuild = string.rep("G", 300)
+local enc = NS.EncodeTeamEvent("invited", 1700000000, "Bob|Evil", 60, "WARRIOR", longGuild)
+eq("encoded payload <= 255 bytes", #enc <= 255, true)
+eq("encoded payload strips pipes from target", enc:find("BobEvil", 1, true) ~= nil, true)
+local dec = NS.DecodeTeamEvent(enc, "OfficerOne-Realm")
+eq("decoded payload actor short name", dec and dec.actor, "OfficerOne")
+eq("decoded payload action", dec and dec.action, "invited")
+eq("decoded payload level", dec and dec.level, 60)
+eq("decode rejects invalid action", NS.DecodeTeamEvent("v1|hack|1700000000|Bob|60|MAGE|", "Off"), nil)
+eq("decode rejects newline injection", NS.DecodeTeamEvent("v1|invited|1700000000|Bob\nX|60|MAGE|", "Off"), nil)
+
+local beforeLog = #NS.TeamLog()
+eq("OnGuildAddonMessage ignores PARTY channel", NS.OnGuildAddonMessage("SUPRECRUIT", "v1|invited|1700000001|Alice|40|MAGE|", "PARTY", "OfficerTwo"), false)
+eq("OnGuildAddonMessage accepts GUILD channel", NS.OnGuildAddonMessage("SUPRECRUIT", "v1|invited|1700000001|Alice|40|MAGE|", "GUILD", "OfficerTwo"), true)
+eq("OnGuildAddonMessage dedupes identical entry", #NS.TeamLog() == beforeLog + 1, true)
+NS.OnGuildAddonMessage("SUPRECRUIT", "v1|invited|1700000001|Alice|40|MAGE|", "GUILD", "OfficerTwo")
+eq("duplicate entry not added twice", #NS.TeamLog() == beforeLog + 1, true)
+
+-- System guild-join auto-promotes contacted -> RECRUITED
+local joiner = NS.EnsureContact("NewMember", { level = 22, classToken = "DRUID" })
+NS.SetStatus(joiner, NS.STATUS.CONTACTED)
+eq("OnGuildSystemMessage detects guild join", NS.OnGuildSystemMessage("NewMember has joined the guild."), true)
+eq("guild join promotes contacted -> RECRUITED", joiner.status, NS.STATUS.RECRUITED)
+
+-- Team tab toggles pane cleanly
+NS.UI.Open()
+local f = NS.UI.frame
+f.activeTab = "team"
+NS.RefreshUINow()
+eq("Team tab shows teamPane", f.teamPane:IsShown(), true)
+eq("Team tab hides list", f.list:IsShown(), false)
+C_ChatInfo = oldChatInfo
+

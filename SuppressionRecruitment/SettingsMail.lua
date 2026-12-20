@@ -99,7 +99,7 @@ local function editorRows(c)
   local function insert(tok) lastBox:SetFocus(); lastBox:Insert(tok) end
   S.Label(p, "Insert:", 0, 90, WHITE)
   local x = 48
-  for _, tok in ipairs({ "{name}", "{level}", "{class}", "{zone}", "{guild}", "{race}", "{greeting}", "{me}" }) do
+  for _, tok in ipairs({ "{name}", "{level}", "{class}", "{myguild}", "{guild_desc}", "{raid_days}", "{role_needed}" }) do
     local w = math.max(46, #tok * 6 + 10)
     S.Button(p, tok, w, x, 86, function() insert(tok) end)
     x = x + w + 4

@@ -296,14 +296,14 @@ Fire("MAIL_CLOSED")
 
 -- The backup, and the window drawn from it
 local export = NS.BuildExport()
-check("the export lists every section", export:find("=== FUNDED (1) ===", 1, true) and export:find("=== TEMPLATES ===", 1, true)
+check("the export lists every section", export:find("=== RECRUITED (1) ===", 1, true) and export:find("=== TEMPLATES ===", 1, true)
   and export:find("=== MAIL TEMPLATES ===", 1, true) and export:find("them: [mail] Gold", 1, true))
 NS.activeContact = bob
 SuppressionRecruitmentFrame:Show()
 NS.RefreshUINow()
 check("the window draws the open card", SuppressionRecruitmentFrame.detail.name.text:find("Bob", 1, true) ~= nil
   and SuppressionRecruitmentFrame.detail.history.fs.text:find("[mail] Gold", 1, true) ~= nil)
-check("the tabs carry their counts", SuppressionRecruitmentFrame.tabButtons[4].text.text:find("Funded 1", 1, true) ~= nil)
+check("the tabs carry their counts", SuppressionRecruitmentFrame.tabButtons[4].text.text:find("Recruited 1", 1, true) ~= nil)
 NS.UI.ShowCopy("copy me")
 check("the copy box shows the text", SuppressionRecruitmentCopy.box.text == "copy me")
 NS.UI.ShowPopout(bob)

@@ -101,12 +101,13 @@ function ns.SettingsScan(page)
   addSwitch(c, "Skip friends, guildmates and party/raid members", "skipKnownPlayers", 246)
   addSwitch(c, "Skip guildless players", "skipGuildless", 272)
   addSwitch(c, "Skip players already in a guild (unguilded only)", "onlyGuildless", 298)
-  addSwitch(c, "Auto-archive anyone who is offline", "autoArchiveOffline", 324)
-  addSwitch(c, "One-click send (off: the message loads into chat and you press Enter)", "oneClickSend", 350, ns.RefreshUI)
-  S.Note(page, "Escape or Enter saves a number. Guild cooldown spaces out asks to the same guild (0 = off).", 0, 384)
+  addSwitch(c, "Auto-filter archive (auto-archive guilded players during /who)", "autoArchiveGuilded", 324, ns.RefreshUI)
+  addSwitch(c, "Auto-archive anyone who is offline", "autoArchiveOffline", 350)
+  addSwitch(c, "One-click send (off: the message loads into chat and you press Enter)", "oneClickSend", 376, ns.RefreshUI)
+  S.Note(page, "Escape or Enter saves a number. Guild cooldown spaces out asks to the same guild (0 = off).", 0, 410)
   S.Add("scan", page, {
     Load = function() load(c) end, Refresh = c.preview, fields = c.fields,
     Hide = function() commitTyped(c) end,
   })
-  return 428
+  return 454
 end

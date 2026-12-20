@@ -30,7 +30,10 @@ ns.TEMPLATE_VARS = {
   { token = "{myguild}",  desc = "Your guild name" },
   { token = "{greeting}", desc = "Good morning / afternoon / evening" },
   { token = "{day}",      desc = "Current day of week (e.g. Monday)" },
-  { token = "{ask_num}",  desc = "Ask number for this contact (1, 2, ...)" },
+  { token = "{ask_num}",    desc = "Ask number for this contact (1, 2, ...)" },
+  { token = "{guild_desc}", desc = "Your guild description (from Whisper settings)" },
+  { token = "{raid_days}",  desc = "Your raid days / schedule (from Whisper settings)" },
+  { token = "{role_needed}",desc = "Classes / roles needed (from Whisper settings)" },
 }
 
 local WEEKDAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
@@ -70,6 +73,7 @@ end
 function ns.BuildTemplateVars(contact)
   local me = SafeStr(UnitName, "player")
   if me == "" then me = tostring(ns.selfName or "") end
+  local st = (SuppressionRecruitmentDB and SuppressionRecruitmentDB.settings) or {}
   return {
     name     = tostring(contact and contact.name or "?"),
     level    = (contact and contact.level) and tostring(contact.level) or "",
@@ -88,6 +92,9 @@ function ns.BuildTemplateVars(contact)
     greeting = TimeGreeting(),
     day      = DayName(),
     ask_num  = tostring(((contact and tonumber(contact.attempts)) or 0) + 1),
+    guild_desc  = tostring(st.guildDesc or ""),
+    raid_days   = tostring(st.raidDays or ""),
+    role_needed = tostring(st.roleNeeded or ""),
   }
 end
 
@@ -379,6 +386,43 @@ function ns.InviteContact(contact)
   return true
 end
 
+-- Returns true, nil when guild invite is available; false, reason otherwise.
+function ns.CanGuildInviteNow()
+  if type(IsInGuild) == "function" and not IsInGuild() then
+    return false, "You are not in a guild."
+  end
+  if type(CanGuildInvite) == "function" and not CanGuildInvite() then
+    return false, "Your guild rank cannot invite members."
+  end
+  local invite = (C_GuildInfo and C_GuildInfo.Invite) or _G.GuildInvite
+  if type(invite) ~= "function" then
+    return false, "This client has no guild invite call."
+  end
+  return true, nil
+end
+
+-- 1-click guild invite (strictly hardware-event driven, never automated).
+function ns.GuildInviteContact(contact)
+  if not contact then return false end
+  local ok, why = ns.CanGuildInviteNow()
+  if not ok then
+    ns.Print(why or "Cannot send guild invite right now.")
+    return false
+  end
+  local invite = (C_GuildInfo and C_GuildInfo.Invite) or _G.GuildInvite
+  local target = contact.full or contact.name
+  invite(target)
+  ns.PushHistory(contact, "sys", "Guild invite sent")
+  if ns.RecordTeamEvent then
+    ns.RecordTeamEvent("invited", contact.name, {
+      level = contact.level, classToken = contact.classToken, guild = contact.guild,
+    }, true)
+  end
+  ns.Print("Guild invited " .. tostring(contact.name) .. ".")
+  if ns.RefreshUI then ns.RefreshUI() end
+  return true
+end
+
 -- One click out of a party or raid, from the window's header or /sr leave.
 -- Saves the two clicks and the menu the default unit frame asks for, which is
 -- what you want right after a trade or a pity invite.
@@ -537,6 +581,11 @@ function ns.OnWhisperOut(text, target)
     c.attempts = (c.attempts or 0) + 1
     if ns.TouchSessionAsk then ns.TouchSessionAsk() else ns.sessionFirstAskAt = ns.sessionFirstAskAt or time() end
     if ns.MarkGuildContacted then ns.MarkGuildContacted(c) end
+    if ns.RecordTeamEvent then
+      ns.RecordTeamEvent("whispered", c.name, {
+        level = c.level, classToken = c.classToken, guild = c.guild,
+      }, true)
+    end
     ns.SetStatus(c, ns.STATUS.CONTACTED)
   else
     if ns.RefreshUI then ns.RefreshUI() end

@@ -18,7 +18,7 @@ local COLS = {
   { "label",        "Name",         10, 210, true },
   { "sent",         "Asked",       224,  52 },
   { "replied",      "Replied",     280,  56 },
-  { "funded",       "Funded",      340,  54 },
+  { "funded",       "Recruited",    340,  58 },
   { "rate",         "Success",     398,  88 },
   { "gold",         "Gold",        490,  90 },
   { "goldPerReply", "Gold/reply",  584,  86 },
@@ -57,7 +57,7 @@ local function Span(mins)
   return string.format("%.1f days", mins / 1440)
 end
 
-local STAGE_WORD = { replied = "replied", funded = "funded" }
+local STAGE_WORD = { replied = "replied", funded = "recruited" }
 
 local function FunnelLines(st)
   local fn = st.funnel
@@ -117,7 +117,7 @@ local function StageButtons(pane)
   label:SetTextColor(DIM[1], DIM[2], DIM[3])
   pane.stage = {}
   local x = 68
-  for _, def in ipairs({ { "replied", "Replied", 70 }, { "funded", "Funded", 70 }, { "gold", "Gold", 118 } }) do
+  for _, def in ipairs({ { "replied", "Replied", 70 }, { "funded", "Recruited", 76 }, { "gold", "Gold", 118 } }) do
     local id = def[1]
     local b = MakeButton(pane, def[2], def[3])
     b:SetPoint("TOPLEFT", x, -8)

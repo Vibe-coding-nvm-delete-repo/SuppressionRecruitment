@@ -256,14 +256,32 @@ local function ScanActions(panel, cityDrop)
   local resetBtn = MakeButton(panel, "Reset", 56)
   resetBtn:SetPoint("TOPRIGHT", -8, -82)
   resetBtn:SetScript("OnClick", function() ns.ResetSlices() end)
-  return scanBtn, resetBtn
+
+  -- Main-panel quick toggle for auto-archiving guilded players during /who scans.
+  local autoArch = ZipUI.Check(panel, "Auto-filter archive",
+    function() return SuppressionRecruitmentDB.settings.autoArchiveGuilded end,
+    function(v)
+      SuppressionRecruitmentDB.settings.autoArchiveGuilded = v and true or false
+      if ns.RefreshUI then ns.RefreshUI() end
+    end)
+  autoArch:SetPoint("TOPRIGHT", -148, -50)
+  autoArch:SetScript("OnEnter", function(self)
+    if GameTooltip then
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText("Auto-filter archive", 1, 0.82, 0)
+      GameTooltip:AddLine("When ON, anyone already in a guild found during /who is auto-archived (never overwrites Recruited/Declined/Blocked).", 0.9, 0.9, 0.9, true)
+      GameTooltip:Show()
+    end
+  end)
+  autoArch:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  return scanBtn, resetBtn, autoArch
 end
 
 local function ScanPanel(f)
   local panel = NewScanPanel(f)
   local cityDrop, addZone = ScanButtons(f, panel)
   local nextText = NextLine(f, panel)
-  local scanBtn, resetBtn = ScanActions(panel, cityDrop)
+  local scanBtn, resetBtn, autoArch = ScanActions(panel, cityDrop)
 
   f.scanPanel = panel
   f.cityDrop  = cityDrop
@@ -271,6 +289,7 @@ local function ScanPanel(f)
   f.nextText  = nextText
   f.scanBtn   = scanBtn
   f.resetBtn  = resetBtn
+  f.autoArchiveChk = autoArch
 end
 
 local function MainTabs(f)
@@ -293,13 +312,22 @@ local function MainTabs(f)
     prev = b
   end
   -- Stats sits apart from the pipeline tabs: it swaps the list and card for the numbers.
-  local stats = MakeButton(tabRow, WithIcon("stats", "Analytics"), 96)
-  stats:SetPoint("LEFT", prev, "RIGHT", 14, 0)
+  local stats = MakeButton(tabRow, WithIcon("stats", "Analytics"), 88)
+  stats:SetPoint("LEFT", prev, "RIGHT", 10, 0)
   stats:SetScript("OnClick", function()
     f.activeTab = "stats"
     ns.RefreshUI()
   end)
   f.statsTab = stats
+
+  local team = MakeButton(tabRow, WithIcon("guild", "Team"), 68)
+  team:SetPoint("LEFT", stats, "RIGHT", 4, 0)
+  team:SetScript("OnClick", function()
+    f.activeTab = "team"
+    if ns.SendTeamSync then ns.SendTeamSync(false) end
+    ns.RefreshUI()
+  end)
+  f.teamTab = team
 end
 
 local function MainList(f)
@@ -475,13 +503,49 @@ local function DetailActions(f, detail)
     if ns.WhisperContact(c) then ArmAdvance(f, c, 60) end
   end)
 
-  AddAction(WithIcon("funded", "Funded"), 76, 1, function() SetActive(f, ns.STATUS.FUNDED) end)
-  AddAction(WithIcon("archive", "Archive"), 78, 1, function() SetActive(f, ns.STATUS.ARCHIVED) end)
-  AddAction(WithIcon("requeue", "Requeue"), 80, 1, function()
+  local recruitedBtn = AddAction(WithIcon("funded", "Recruited"), 86, 1, function()
+    local c = ns.activeContact
+    if not c then return end
+    SetActive(f, ns.STATUS.RECRUITED)
+    if ns.RecordTeamEvent then
+      ns.RecordTeamEvent("recruited", c.name, {
+        level = c.level, classToken = c.classToken, guild = c.guild,
+      }, true)
+    end
+  end)
+  recruitedBtn:SetScript("OnEnter", function(self)
+    if GameTooltip then
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText("Mark Recruited (Joined)", 1, 0.82, 0)
+      GameTooltip:AddLine("Marks this player as Joined / Recruited (same internal status as funded for legacy data safety) and broadcasts to guild officers.", 0.9, 0.9, 0.9, true)
+      GameTooltip:Show()
+    end
+  end)
+  recruitedBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+  AddAction(WithIcon("archive", "Archive"), 74, 1, function() SetActive(f, ns.STATUS.ARCHIVED) end)
+  AddAction(WithIcon("requeue", "Requeue"), 74, 1, function()
     local c = ns.activeContact
     if c and ns.sentAt then ns.sentAt[c.key] = nil end
     SetActive(f, ns.STATUS.QUEUED)
   end)
+  detail.guildInviteBtn = AddAction(WithIcon("guild", "Guild Invite"), 92, 1, function()
+    ns.GuildInviteContact(ns.activeContact)
+  end)
+  detail.guildInviteBtn:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    local ok, why = ns.CanGuildInviteNow and ns.CanGuildInviteNow()
+    if ok then
+      GameTooltip:SetText("Guild Invite", 0.5, 0.95, 0.5)
+      GameTooltip:AddLine("Sends a 1-click guild invite to this player and logs it to the Team tab.", 0.9, 0.9, 0.9, true)
+    else
+      GameTooltip:SetText("Guild Invite (unavailable)", 1, 0.5, 0.5)
+      GameTooltip:AddLine(tostring(why or "Cannot invite right now."), 0.9, 0.9, 0.9, true)
+    end
+    GameTooltip:Show()
+  end)
+  detail.guildInviteBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
   AddAction(WithIcon("declined", "Not interested"), 108, 2, function() SetActive(f, ns.STATUS.DECLINED) end)
   AddAction(WithIcon("block", "Block"), 68, 2, function() SetActive(f, ns.STATUS.BLOCKED) end)
@@ -651,6 +715,42 @@ local function ClearAllButton(f)
   f.clearAllBtn = btn
 end
 
+local function MakeTeamPane(f)
+  local pane = CreateFrame("Frame", nil, f, BACKDROP)
+  Style(pane, 0.05, 0.05, 0.06, 0.90)
+  pane:SetPoint("TOPLEFT", 12, -192)
+  pane:SetPoint("BOTTOMRIGHT", -12, 78)
+  pane:Hide()
+
+  local title = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  title:SetPoint("TOPLEFT", 12, -10)
+  title:SetText("Team Recruitment Log (Guild Sync)")
+
+  local syncBtn = MakeButton(pane, "Refresh / Sync", 112)
+  syncBtn:SetPoint("TOPRIGHT", -12, -8)
+  syncBtn:SetScript("OnClick", function()
+    if ns.SendTeamSync then
+      local ok = ns.SendTeamSync(true)
+      ns.Print(ok and "Sent guild sync request." or "Guild sync unavailable (not in a guild or missing API).")
+    end
+    if ns.RefreshUI then ns.RefreshUI() end
+  end)
+  pane.syncBtn = syncBtn
+
+  local hdr = pane:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  hdr:SetPoint("TOPLEFT", 12, -34)
+  hdr:SetTextColor(ACCENT[1], ACCENT[2], ACCENT[3])
+  hdr:SetText("Date/Time          Officer          Target           Action      Details")
+
+  local body = MakeScroller(pane)
+  body:SetPoint("TOPLEFT", 10, -52)
+  body:SetPoint("BOTTOMRIGHT", -10, 10)
+  pane.body = body
+
+  f.teamPane = pane
+  return pane
+end
+
 local function BuildMain()
   local f = NewMainFrame()
   MainHeader(f)
@@ -661,6 +761,7 @@ local function BuildMain()
   DetailActions(f, detail)
   DetailReply(detail)
   ns.W.MakeStatsPane(f)
+  MakeTeamPane(f)
   BottomStatus(f)
   BottomButtons(f)
   ClearButton(f)

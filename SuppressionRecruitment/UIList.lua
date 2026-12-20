@@ -81,10 +81,13 @@ local function AddListHeaders(host)
   host.head = {}
   local hName = HeadButton(host, "name", "Name", "LEFT")
   hName:SetPoint("TOPLEFT", 8, -1)
-  hName:SetPoint("TOPRIGHT", -164, -1)
+  hName:SetWidth(98)
+  local hGuild = HeadButton(host, "guild", "Guild", "LEFT")
+  hGuild:SetPoint("LEFT", hName, "RIGHT", 4, 0)
+  hGuild:SetWidth(86)
   local hLvl = HeadButton(host, "level", "Lvl", "RIGHT")
   hLvl:SetPoint("TOPRIGHT", -100, -1)
-  hLvl:SetWidth(60)
+  hLvl:SetWidth(28)
 end
 
 local function PaintListHead(host)
@@ -92,9 +95,9 @@ local function PaintListHead(host)
   for _, b in ipairs(host.head) do
     if st.listSort == b.key then
       local arrow
-      if b.key == "name" then arrow = st.listSortDesc and "Z-A" or "A-Z"
-      else arrow = st.listSortDesc and "high" or "low" end
-      b.text:SetText(b.plain .. " (" .. arrow .. ")")
+      if b.key == "name" or b.key == "guild" then arrow = st.listSortDesc and "v" or "^"
+      else arrow = st.listSortDesc and "v" or "^" end
+      b.text:SetText(b.plain .. " " .. arrow)
       b.text:SetTextColor(0.36, 0.78, 1)
     else
       b.text:SetText(b.plain)
@@ -167,8 +170,13 @@ local function NewListRow(host, i, onSelect, Update)
   row:SetPoint("TOPRIGHT", 0, -HEAD_H - (i - 1) * ROW_H)
   row.text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   row.text:SetPoint("LEFT", 8, 0)
-  row.text:SetPoint("RIGHT", -132, 0)
+  row.text:SetWidth(98)
   row.text:SetJustifyH("LEFT")
+  row.guild = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  row.guild:SetPoint("LEFT", row.text, "RIGHT", 4, 0)
+  row.guild:SetWidth(86)
+  row.guild:SetJustifyH("LEFT")
+  row.guild:SetTextColor(0.58, 0.58, 0.62)
   row.lvl = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   row.lvl:SetPoint("RIGHT", -100, 0)
   row.lvl:SetWidth(28)
@@ -205,14 +213,16 @@ local function RowLabel(e, selectedKey)
   if e.attempts and e.attempts > 1 then
     extra = extra .. string.format(" |cff888888x%d|r", e.attempts)
   end
+  return prefix .. ns.ClassHexFor(e) .. DispName(e) .. "|r" .. extra
+end
+
+local function GuildLabel(e)
   if type(e.guild) == "string" and e.guild ~= "" then
     local g = e.guild
-    if #g > 12 then g = g:sub(1, 11) .. "." end
-    extra = extra .. " |cff8f8f96<" .. Sanitize(g) .. ">|r"
-  else
-    extra = extra .. " |cff6e9e6e[none]|r"
+    if #g > 13 then g = g:sub(1, 12) .. "." end
+    return Sanitize(g)
   end
-  return prefix .. ns.ClassHexFor(e) .. DispName(e) .. "|r" .. extra
+  return "|cff6e9e6e—|r"
 end
 
 -- The whisper / mail button and the online check for one row.
@@ -253,6 +263,7 @@ local function PaintListRow(row, e, selectedKey)
   end
   row:Show()
   row.text:SetText(RowLabel(e, selectedKey))
+  if row.guild then row.guild:SetText(GuildLabel(e)) end
   row.lvl:SetText(e.level and tostring(e.level) or "?")
   PaintRowActions(row, e)
 end

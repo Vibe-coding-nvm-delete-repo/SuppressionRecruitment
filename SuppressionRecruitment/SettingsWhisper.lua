@@ -58,7 +58,7 @@ local function insertRows(c)
     S.Button(p, tok, w, x, 54, function() insert(tok) end)
     x = x + w + 4
   end
-  S.Label(p, "More: {realm} {mylevel} {myclass} {myrace} {myzone} {myguild} {day} {ask_num}", 0, 82)
+  S.Label(p, "More: {realm} {myguild} {guild_desc} {raid_days} {role_needed} {day} {ask_num}", 0, 82)
   S.Label(p, "Rename to:", 0, 104, WHITE)
   c.nameBox = S.Input(p, 150, 70, 100, 24)
   c.nameBox:SetScript("OnEnterPressed", function(self)
@@ -214,9 +214,39 @@ function ns.SettingsWhisper(page)
     function() return SuppressionRecruitmentDB.settings.trackUnknownWhispers end,
     function(v) SuppressionRecruitmentDB.settings.trackUnknownWhispers = v and true or false end)
   c.track:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -402)
+  S.Label(page, "Recruitment info", 0, 434, ACCENT)
+  local function addRecruitField(label, key, x, y, w)
+    S.Label(page, label, x, y + 4, WHITE)
+    local eb = S.Input(page, w, x + 76, y, 80)
+    eb:SetScript("OnEnterPressed", function(self)
+      self:ClearFocus()
+      SuppressionRecruitmentDB.settings[key] = self:GetText() or ""
+      refreshTemplate(c)
+    end)
+    eb:SetScript("OnEditFocusLost", function(self)
+      SuppressionRecruitmentDB.settings[key] = self:GetText() or ""
+      refreshTemplate(c)
+    end)
+    return eb
+  end
+  c.guildDescBox = addRecruitField("Guild desc:", "guildDesc", 0, 456, 178)
+  c.raidDaysBox  = addRecruitField("Raid days:", "raidDays", 266, 456, 178)
+  c.roleBox      = addRecruitField("Roles:", "roleNeeded", 0, 484, 178)
+  local function loadRecruit()
+    local st = SuppressionRecruitmentDB.settings or {}
+    c.guildDescBox:SetText(tostring(st.guildDesc or ""))
+    c.raidDaysBox:SetText(tostring(st.raidDays or ""))
+    c.roleBox:SetText(tostring(st.roleNeeded or ""))
+  end
+  local function saveRecruit()
+    local st = SuppressionRecruitmentDB.settings or {}
+    st.guildDesc  = c.guildDescBox:GetText() or ""
+    st.raidDays   = c.raidDaysBox:GetText() or ""
+    st.roleNeeded = c.roleBox:GetText() or ""
+  end
   S.Add("message", page, {
-    Load = function() c.load(); c.track:Refresh() end, Refresh = function() refreshStats(c) end, box = c.box,
-    Hide = function() writeBack(c) end, track = c.track,
+    Load = function() loadRecruit(); c.load(); c.track:Refresh() end, Refresh = function() refreshStats(c) end, box = c.box,
+    Hide = function() saveRecruit(); writeBack(c) end, track = c.track,
   })
-  return 436
+  return 522
 end

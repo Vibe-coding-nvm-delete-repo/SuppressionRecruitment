@@ -15,6 +15,7 @@ Export.lua
 Scan.lua
 WhoResults.lua
 Comms.lua
+GuildSync.lua
 SmartReply.lua
 Quick.lua
 Guard.lua

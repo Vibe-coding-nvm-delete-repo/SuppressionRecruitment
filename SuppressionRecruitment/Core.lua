@@ -16,6 +16,8 @@ ns.STATUS = {
   CONTACTED = "contacted",
   REPLIED   = "replied",
   FUNDED    = "funded",
+  RECRUITED = "funded",
+  JOINED    = "funded",
   DECLINED  = "declined",
   ARCHIVED  = "archived",
   BLOCKED   = "blocked",
@@ -25,7 +27,7 @@ ns.TABS = {
   { id = "queued",    label = "Queued"    },
   { id = "contacted", label = "Contacted" },
   { id = "replied",   label = "Replied"   },
-  { id = "funded",    label = "Funded"    },
+  { id = "funded",    label = "Recruited" },
   { id = "declined",  label = "Declined"  },
   { id = "archived",  label = "Archived"  },
   { id = "blocked",   label = "Blocked"   },
@@ -58,9 +60,10 @@ ns.TERMINAL = { declined = true, blocked = true, funded = true }
 -- Default message. Older defaults are listed so a saved copy that was never
 -- edited gets upgraded, while a template the player has customised is left
 -- strictly alone.
-local DEFAULT_TEMPLATE = "Hi {name}! I'm completely new to wow and trying to scrape together enough for my first bag. Could you spare 1-2 silver pretty plz? Totally fine if not, thanks either way!"
+local DEFAULT_TEMPLATE = "Hey {name}! {myguild} ({guild_desc}) is recruiting — {role_needed}. We run {raid_days}. Want an invite or more info?"
 
 local LEGACY_DEFAULT_TEMPLATES = {
+  "Hi {name}! I'm completely new to wow and trying to scrape together enough for my first bag. Could you spare 1-2 silver pretty plz? Totally fine if not, thanks either way!",
   "Hi {name}! I'm brand new here and trying to scrape together enough for my first bag. Could you spare 1-2 silver? Totally fine if not, thanks either way!",
 }
 
@@ -80,6 +83,10 @@ local DEFAULTS = {
     skipKnownPlayers = true, -- skip friends, guildmates, and party/raid members on /who
     skipGuildless = false,   -- optional: skip players with no guild on /who
     onlyGuildless = false,   -- optional: skip players already in a guild (unguilded only)
+    autoArchiveGuilded = false, -- optional: auto-archive anyone already in a guild during /who
+    guildDesc = "friendly progression & leveling guild",
+    raidDays = "Tue/Thu 8pm ST",
+    roleNeeded = "all classes welcome",
     showBlizzardWho = false, -- true = let the Blizzard Who window open on scans
     maxHistory = 40,         -- messages kept per contact
     trackUnknownWhispers = false, -- true = a stranger who whispers first becomes a Replied contact
@@ -115,6 +122,7 @@ local DEFAULTS = {
   guildContactedAt = {}, -- [lowercased guild name] = unix timestamp of last ask to that guild
   templates = {},  -- ordered list of { name, text, sent, replied, funded }
   mailTemplates = {}, -- ordered list of { name, subject, body, sent, replied, funded }
+  teamLog = {},       -- synced guildmate recruitment actions (capped at 200)
   paused = false,
 }
 
@@ -123,8 +131,8 @@ local DEFAULTS = {
 ns.MAIL_SUBJECT_MAX = 64
 ns.MAIL_BODY_MAX    = 500
 
-local DEFAULT_MAIL_SUBJECT = "Hi {name}, quick favor?"
-local DEFAULT_MAIL_BODY = "Hi {name}!\n\nI'm completely new to wow and trying to scrape together enough for my first bag. If you could spare 1-2 silver I'd be really grateful.\n\nTotally fine if not, thanks either way and good luck out there!"
+local DEFAULT_MAIL_SUBJECT = "Join {myguild}?"
+local DEFAULT_MAIL_BODY = "Hi {name}!\n\n{myguild} ({guild_desc}) is recruiting — {role_needed}. We run {raid_days}.\n\nWhisper {me} anytime if you want an invite or have questions!"
 ns.DEFAULT_MAIL_SUBJECT = DEFAULT_MAIL_SUBJECT
 ns.DEFAULT_MAIL_BODY    = DEFAULT_MAIL_BODY
 

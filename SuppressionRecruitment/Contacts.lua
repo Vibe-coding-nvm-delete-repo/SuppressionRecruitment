@@ -233,11 +233,12 @@ end
 function ns.SortContacts(list)
   local by = SuppressionRecruitmentDB.settings.listSort
   local desc = SuppressionRecruitmentDB.settings.listSortDesc and true or false
-  if by ~= "name" and by ~= "level" then return list end
-  local pos, lname = {}, {}
+  if by ~= "name" and by ~= "level" and by ~= "guild" then return list end
+  local pos, lname, lguild = {}, {}, {}
   for i, c in ipairs(list) do
     pos[c] = i
     lname[c] = tostring(c.name or c.key or ""):lower()
+    lguild[c] = (type(c.guild) == "string" and c.guild ~= "") and c.guild:lower() or nil
   end
   local function nameOf(c) return lname[c] end
   table.sort(list, function(a, b)
@@ -249,6 +250,15 @@ function ns.SortContacts(list)
         if not lb then return true end
         if desc then return la > lb end
         return la < lb
+      end
+    elseif by == "guild" then
+      local ga, gb = lguild[a], lguild[b]
+      if ga ~= gb then
+        -- Unguilded after guilded on ascending, before on descending.
+        if not ga then return desc end
+        if not gb then return not desc end
+        if desc then return ga > gb end
+        return ga < gb
       end
     end
     local na, nb = nameOf(a), nameOf(b)
