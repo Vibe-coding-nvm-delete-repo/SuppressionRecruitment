@@ -188,8 +188,14 @@ local function WireZonePicker(btn, popup, catcher, Build)
       popup:Hide(); catcher:Hide(); return
     end
     popup:ClearAllPoints()
-    popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
     Build()
+    local ph = popup:GetHeight() or 0
+    local bottom = self.GetBottom and self:GetBottom()
+    if bottom and bottom - ph - 2 < 0 then
+      popup:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 0, 2)
+    else
+      popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+    end
     popup:Show()
     catcher:Show()
   end)

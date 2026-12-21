@@ -75,7 +75,7 @@ function ns.BuildTemplateVars(contact)
   if me == "" then me = tostring(ns.selfName or "") end
   local st = (SuppressionRecruitmentDB and SuppressionRecruitmentDB.settings) or {}
   return {
-    name     = tostring(contact and contact.name or "?"),
+    name     = contact and tostring(contact.name or "?") or "",
     level    = (contact and contact.level) and tostring(contact.level) or "",
     class    = tostring(contact and contact.class or ""),
     race     = tostring(contact and contact.race or ""),
@@ -125,7 +125,6 @@ end
 -- stray "%" would throw or mangle the output.
 function ns.RenderTemplate(contact, template)
   local t = template or (SuppressionRecruitmentDB.settings.template or "")
-  if not contact then return t end
   return ns.FillTemplateText(contact, t, true)
 end
 
@@ -561,14 +560,17 @@ function ns.OnWhisperOut(text, target)
   -- Only an opener the addon actually loaded counts as a template send.
   -- Replies and hand-typed whispers fire this same event, and counting them
   -- would inflate `sent` and re-stamp which template opened the conversation.
-  local wasLoaded = ns.pending and ns.pending.key == c.key
+  local PENDING_TTL = 120
+  local now = GetTime()
+  local pendingFresh = ns.pending and ns.pending.at and (now - ns.pending.at) <= PENDING_TTL
+  local wasLoaded = pendingFresh and ns.pending.key == c.key
   local fromAuto = wasLoaded and ns.pending.auto
 
   ns.PushHistory(c, "out", text)
   if ns.SmartReplyRemove then ns.SmartReplyRemove(c.key) end
-  ns.lastSendAt  = GetTime()
+  ns.lastSendAt  = now
   ns.lastSendKey = c.key
-  ns.pending = nil
+  if wasLoaded or (ns.pending and not pendingFresh) then ns.pending = nil end
   if wasLoaded then ns.RecordSent(c) end
 
   -- An opener (or a first hand-typed whisper to someone queued) counts as an
@@ -619,8 +621,8 @@ function ns.OnWhisperIn(text, sender)
   -- closed: it is mostly "was offline", and a reply from them must not be
   -- buried in a tab nobody watches.
   local s = c.status
-  if s ~= ns.STATUS.BLOCKED and s ~= ns.STATUS.FUNDED
-     and s ~= ns.STATUS.DECLINED then
+  local isClosed = (s == ns.STATUS.BLOCKED or s == ns.STATUS.FUNDED or s == ns.STATUS.DECLINED)
+  if not isClosed then
     ns.SetStatus(c, ns.STATUS.REPLIED)
   else
     if ns.RefreshUI then ns.RefreshUI() end
@@ -630,7 +632,7 @@ function ns.OnWhisperIn(text, sender)
   if ns.activeContact ~= c then
     ns.unread[c.key] = true
   end
-  if ns.UI then ns.UI.OnNewReply(c, text) end
+  if not isClosed and ns.UI then ns.UI.OnNewReply(c, text) end
 end
 
 ----------------------------------------------------------------------

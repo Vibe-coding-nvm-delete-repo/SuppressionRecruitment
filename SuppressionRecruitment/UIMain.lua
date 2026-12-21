@@ -67,7 +67,11 @@ local function MainHeader(f)
     GameTooltip:AddLine("Leaves your party or raid in one click. /sr leave does the same.", 0.9, 0.9, 0.9, true)
     GameTooltip:Show()
   end)
-  leaveBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  leaveBtn:SetScript("OnLeave", function(self)
+    if self.SetBackdropColor then self:SetBackdropColor(0.12, 0.10, 0.07, 0.95) end
+    if self.SetBackdropBorderColor then self:SetBackdropBorderColor(0.42, 0.34, 0.19, 0.55) end
+    GameTooltip:Hide()
+  end)
   f.leaveBtn = leaveBtn
 
   -- One-click toggle for WoW's /chatlog so the external Suppression Recruitment Copilot HUD can draft AI replies.
@@ -95,7 +99,7 @@ local function MainHeader(f)
 
   -- Whisper or mail. Mail turns on by itself while a mailbox is open; this
   -- switches back to whispers there if you want.
-  local modeBtn = MakeButton(f, "", 138)
+  local modeBtn = MakeButton(f, "", 156)
   modeBtn:SetPoint("RIGHT", copilotBtn, "LEFT", -6, 0)
   modeBtn:SetScript("OnClick", function()
     if not ns.mail.open then
@@ -138,7 +142,7 @@ local function NewScanPanel(f)
   end
 
   RowLabel("Zones", -30)
-  RowLabel("Plan", -56)
+  RowLabel("Plan", -58)
   RowLabel("Next", -86)
   return panel
 end
@@ -251,6 +255,8 @@ local function NextLine(f, panel)
   nextText:SetPoint("TOPLEFT", 0, 0)
   nextText:SetPoint("TOPRIGHT", 0, 0)
   nextText:SetJustifyH("LEFT")
+  if nextText.SetWordWrap then nextText:SetWordWrap(false) end
+  if nextText.SetMaxLines then nextText:SetMaxLines(1) end
   return nextText
 end
 
@@ -273,7 +279,7 @@ local function ScanActions(panel, cityDrop)
       SuppressionRecruitmentDB.settings.autoArchiveGuilded = v and true or false
       if ns.RefreshUI then ns.RefreshUI() end
     end)
-  autoArch:SetPoint("TOPRIGHT", -148, -50)
+  autoArch:SetPoint("TOPRIGHT", -148, -56)
   autoArch:SetScript("OnEnter", function(self)
     if GameTooltip then
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -351,7 +357,7 @@ local function MainList(f)
   local sb = CreateFrame("EditBox", nil, bar, BACKDROP)
   Style(sb, 0.08, 0.08, 0.10, 1)
   sb:SetPoint("TOPLEFT", 0, 0)
-  sb:SetSize(144, 22)
+  sb:SetSize(134, 22)
   sb:SetAutoFocus(false)
   sb:SetMaxLetters(40)
   sb:SetFontObject("ChatFontNormal")
@@ -359,7 +365,7 @@ local function MainList(f)
   local ph = sb:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   ph:SetPoint("LEFT", 6, 0)
   ph:SetText("Search name/guild...")
-  ph:SetTextColor(0.45, 0.45, 0.50)
+  ph:SetTextColor(0.60, 0.60, 0.66)
   sb.placeholder = ph
   sb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   sb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -420,7 +426,7 @@ local function MainList(f)
   end)
   f.needsReplyBtn = nrBtn
 
-  local gBtn = MakeButton(bar, WithIcon("guild", "Guild: all"), 86)
+  local gBtn = MakeButton(bar, WithIcon("guild", "Guild: all"), 96)
   gBtn:SetPoint("LEFT", nrBtn, "RIGHT", 4, 0)
   gBtn:SetScript("OnClick", function()
     local cur = f.listFilters.guildFilter or "all"
@@ -457,6 +463,10 @@ local function DetailHeader(f)
 
   local dMeta = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   dMeta:SetPoint("TOPLEFT", dName, "BOTTOMLEFT", 0, -2)
+  dMeta:SetPoint("TOPRIGHT", -10, -24)
+  dMeta:SetJustifyH("LEFT")
+  if dMeta.SetWordWrap then dMeta:SetWordWrap(false) end
+  if dMeta.SetMaxLines then dMeta:SetMaxLines(1) end
   dMeta:SetTextColor(DIM[1], DIM[2], DIM[3])
   detail.meta = dMeta
 
@@ -616,15 +626,19 @@ end
 local function BottomStatus(f)
   local hint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   hint:SetPoint("BOTTOMLEFT", 12, 54)
-  hint:SetPoint("BOTTOMRIGHT", -480, 54)
+  hint:SetPoint("BOTTOMRIGHT", -490, 54)
   hint:SetJustifyH("LEFT")
+  if hint.SetWordWrap then hint:SetWordWrap(false) end
+  if hint.SetMaxLines then hint:SetMaxLines(1) end
   hint:SetTextColor(0.76, 0.70, 0.58)
   f.hint = hint
 
   local status = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   status:SetPoint("BOTTOMLEFT", 12, 24)
-  status:SetPoint("BOTTOMRIGHT", -540, 24)
+  status:SetPoint("BOTTOMRIGHT", -476, 24)
   status:SetJustifyH("LEFT")
+  if status.SetWordWrap then status:SetWordWrap(false) end
+  if status.SetMaxLines then status:SetMaxLines(1) end
   status:SetTextColor(0.88, 0.84, 0.76)
   f.status = status
 end

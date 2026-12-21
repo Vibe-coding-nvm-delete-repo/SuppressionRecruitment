@@ -363,17 +363,21 @@ local function ChipLayout(panel, n)
   -- GetWidth() returns 0, not nil, on an unlaid-out frame, so an `or` default
   -- can never fire. Check for both.
   local pw = panel:GetWidth()
-  if not pw or pw <= 0 then pw = 740 end
-  local avail = pw - 52 - 12
+  if not pw or pw <= 0 then pw = 836 end
+  -- Reserve 196px on the right for the Auto-filter archive checkbox and its label.
+  local avail = math.max(80, pw - 52 - 196)
   local gap = 4
   local w = 58
   if n > 0 then
     w = math.floor((avail - gap * (n - 1)) / n)
     if w > 58 then w = 58 end
-    if w < 26 then w = 26 end
+    if w < 36 then w = 36 end
   end
   local fits = math.floor((avail + gap) / (w + gap))
   local show = math.min(n, math.max(fits, 0))
+  if show < n and show > 1 and (show * (w + gap) + 52 > avail) then
+    show = show - 1
+  end
   return w, gap, show
 end
 
@@ -395,7 +399,7 @@ local function PaintChip(chip, s, i, done, nextIdx)
     chip.text:SetTextColor(1, 1, 1)
   else
     Style(chip, 0.08, 0.08, 0.09, 0.95)
-    chip.text:SetTextColor(0.52, 0.52, 0.56)
+    chip.text:SetTextColor(0.66, 0.66, 0.70)
   end
 end
 
@@ -428,7 +432,7 @@ local function RenderChips(panel, slices, done, nextIdx)
       chips[i] = chip
     end
     chip:ClearAllPoints()
-    chip:SetPoint("TOPLEFT", 52 + (i - 1) * (w + gap), -52)
+    chip:SetPoint("TOPLEFT", 52 + (i - 1) * (w + gap), -55)
     chip:SetWidth(w)
     PaintChip(chip, slices[i], i, done, nextIdx)
     chip:Show()

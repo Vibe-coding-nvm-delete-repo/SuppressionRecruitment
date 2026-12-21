@@ -318,7 +318,8 @@ local function NormalizeWhisper(text)
   local raw = tostring(text or "")
   local s = StrLower(raw)
   -- Preserve censored WoW profanity & heart emoticon before stripping punctuation.
-  if s:find("[!@#$%%^&*][!@#$%%^&*][!@#$%%^&*]") then
+  -- Require at least one non-! symbol so excited "thanks!!!" is never flagged hostile.
+  if s:find("[!@#$%%^&*][!@#$%%^&*][!@#$%%^&*]") and s:find("[@#$%%^&*]") then
     s = s:gsub("[!@#$%%^&*]+", " __profanity__ ")
   end
   s = s:gsub("<3", " __heart__ ")
@@ -613,7 +614,7 @@ function ns.RunSmartAction(contact, act, opts)
     end
   end
 
-  if act.dismiss or act.reply or act.decline or act.block or act.invite or act.leave then
+  if not preview and (act.dismiss or act.reply or act.decline or act.block or act.invite or act.leave) then
     if contact.key then
       ns.SmartReplyRemove(contact.key)
       if ns.unread then ns.unread[contact.key] = nil end

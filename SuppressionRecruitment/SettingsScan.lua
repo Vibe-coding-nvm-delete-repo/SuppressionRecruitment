@@ -1,6 +1,6 @@
 -- Suppression Recruitment / SettingsScan.lua
 -- Settings page "Scan": the level range and slice size, the send gap and warning numbers, and the three
--- behaviour switches. A number saves on Enter or Escape, and again when the page closes.
+-- behaviour switches. A number saves on Enter or when the page closes; Escape cancels.
 
 local _, ns = ...
 local S = ns.Settings
@@ -9,6 +9,7 @@ local ACCENT = { 0.36, 0.78, 1.00 }
 local WHITE = { 0.9, 0.9, 0.9 }
 
 local FLOOR = { minLevel = 1, maxLevel = 1, bandSize = 1, whoCapWarning = 1, replyGap = 0, rewhisperMinutes = 0, guildCooldownMinutes = 0 }
+local CEIL = { minLevel = 200, maxLevel = 200 }
 
 -- The new value for a field, or nil when it is not a number.
 -- For minLevel/maxLevel, auto-matches the sibling bound so setting 60-60 works in either order.
@@ -17,6 +18,7 @@ local function checked(key, text)
   local v = tonumber(raw)
   if not v then return nil end
   v = math.max(FLOOR[key] or 0, math.floor(v))
+  if CEIL[key] then v = math.min(CEIL[key], v) end
   return v
 end
 
@@ -99,11 +101,21 @@ local function load(c)
   c.preview()
 end
 
--- Commit any number that was typed and then abandoned by closing the page, using the same validation as Enter/Escape.
+-- Commit any number that was typed and then abandoned by closing the page, using the same validation as Enter.
 local function commitTyped(c)
+  local set = SuppressionRecruitmentDB.settings
   for key, e in pairs(c.fields) do
-    local v = checked(key, e:GetText())
-    if v then SuppressionRecruitmentDB.settings[key] = v end
+    if key ~= "minLevel" and key ~= "maxLevel" then
+      local v = checked(key, e:GetText())
+      if v then set[key] = v end
+    end
+  end
+  local lo = c.fields.minLevel and checked("minLevel", c.fields.minLevel:GetText())
+  local hi = c.fields.maxLevel and checked("maxLevel", c.fields.maxLevel:GetText())
+  if lo then set.minLevel = lo end
+  if hi then set.maxLevel = hi end
+  if set.minLevel and set.maxLevel and set.minLevel > set.maxLevel then
+    set.maxLevel = set.minLevel
   end
 end
 
@@ -128,7 +140,7 @@ function ns.SettingsScan(page)
   addSwitch(c, "Auto-filter archive (auto-archive guilded players during /who)", "autoArchiveGuilded", 324, ns.RefreshUI)
   addSwitch(c, "Auto-archive anyone who is offline", "autoArchiveOffline", 350)
   addSwitch(c, "One-click send (off: the message loads into chat and you press Enter)", "oneClickSend", 376, ns.RefreshUI)
-  S.Note(page, "Escape or Enter saves a number. Guild cooldown spaces out asks to the same guild (0 = off).", 0, 410)
+  S.Note(page, "Enter or closing the page saves a number; Escape cancels. Guild cooldown spaces out asks to the same guild (0 = off).", 0, 410)
   S.Add("scan", page, {
     Load = function() load(c) end, Refresh = c.preview, fields = c.fields,
     Hide = function() commitTyped(c) end,

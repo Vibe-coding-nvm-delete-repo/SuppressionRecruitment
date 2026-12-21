@@ -116,7 +116,7 @@ function C.stats()
 end
 
 function C.perf()
-  if not ns.RefreshUINow then
+  if not (ns.RefreshUINow and ns.UI and ns.UI.frame and ns.UI.frame:IsShown()) then
     ns.Print("Open the window once first, then run this.")
     return
   end

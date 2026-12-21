@@ -61,14 +61,13 @@ local function HarvestOne(i, selfShort)
   if st.skipNonLatin and ns.IsNonLatinName(short) then return "nonlatin" end
   if st.skipKnownPlayers and ns.IsKnownPlayer and ns.IsKnownPlayer(name) then return "known" end
   if st.skipGuildless and (not guild or guild == "") then return "guildless" end
-  if st.onlyGuildless and guild and guild ~= "" then return "guilded" end
 
   local info = {
     level = level, classToken = classToken, class = classStr, zone = zone,
     guild = guild or "", race = race,
   }
-  -- Auto-filter archive: move guilded players straight to Archived without
-  -- ever overwriting terminal states (recruited/funded, declined, blocked).
+  -- Auto-filter archive runs before onlyGuildless so guilded players are
+  -- archived cleanly instead of being silently dropped when both are enabled.
   if st.autoArchiveGuilded and guild and guild ~= "" then
     local c, created = ns.EnsureContact(name, info)
     if c and not ns.TERMINAL[c.status] then
@@ -81,6 +80,8 @@ local function HarvestOne(i, selfShort)
     end
     return created and "added" or nil
   end
+
+  if st.onlyGuildless and guild and guild ~= "" then return "guilded" end
 
   -- EnsureContact leaves existing status alone, so anyone already
   -- declined / blocked / funded is never resurrected into the queue.

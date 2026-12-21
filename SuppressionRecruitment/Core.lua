@@ -313,6 +313,9 @@ local function FillDefaults()
   for k, v in pairs(DEFAULTS) do
     if SuppressionRecruitmentDB[k] == nil then SuppressionRecruitmentDB[k] = DeepCopy(v) end
   end
+  if type(SuppressionRecruitmentDB.settings) ~= "table" then
+    SuppressionRecruitmentDB.settings = DeepCopy(DEFAULTS.settings)
+  end
   for k, v in pairs(DEFAULTS.settings) do
     if SuppressionRecruitmentDB.settings[k] == nil then SuppressionRecruitmentDB.settings[k] = v end
   end
@@ -325,8 +328,9 @@ local function EnsureTables()
   end
 end
 
-function ns.InitDB()
-  if (type(SuppressionRecruitmentDB) ~= "table" or next(SuppressionRecruitmentDB) == nil)
+function ns.InitDB(skipBegMigration)
+  if not skipBegMigration
+     and (type(SuppressionRecruitmentDB) ~= "table" or next(SuppressionRecruitmentDB) == nil)
      and type(BegDB) == "table" then
     SuppressionRecruitmentDB = DeepCopy(BegDB)
     SuppressionRecruitmentDB.migratedFromBegDB = true

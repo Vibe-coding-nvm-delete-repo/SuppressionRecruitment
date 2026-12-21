@@ -24,7 +24,8 @@ local function load(c)
   c.locBox:SetText(tostring(s.smartReplyLocation or ""))
   c.stdBox:SetText(tostring(s.postTradeThankYou or ""))
   c.bigBox:SetText(tostring(s.postTradeBigThankYou or ""))
-  c.threshBox:SetText(tostring(math.floor((tonumber(s.postTradeBigThreshold) or 10000) / 100)))
+  c.loadedThreshText = tostring(math.floor((tonumber(s.postTradeBigThreshold) or 10000) / 100))
+  c.threshBox:SetText(c.loadedThreshText)
   c.hideBox:SetText(tostring(tonumber(s.postTradeAutoHideSec) or 0))
   c.loading = false
   for _, cb in ipairs(c.switches) do cb:Refresh() end
@@ -32,8 +33,11 @@ end
 
 local function commitNumbers(c)
   local s = SuppressionRecruitmentDB.settings
-  local silver = tonumber(c.threshBox:GetText())
-  if silver and silver >= 0 then s.postTradeBigThreshold = math.floor(silver) * 100 end
+  local threshText = c.threshBox:GetText() or ""
+  if threshText ~= c.loadedThreshText then
+    local silver = tonumber(threshText)
+    if silver and silver >= 0 then s.postTradeBigThreshold = math.floor(silver) * 100 end
+  end
   local hideSec = tonumber(c.hideBox:GetText())
   if hideSec and hideSec >= 0 then s.postTradeAutoHideSec = math.floor(hideSec) end
 end

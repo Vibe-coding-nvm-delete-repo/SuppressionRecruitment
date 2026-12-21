@@ -99,7 +99,8 @@ function ns.DecodeTeamEvent(raw, actor)
   target = Clean(target, 48)
   if target == "" then return nil end
   local tnum = tonumber(ts)
-  if not tnum or tnum <= 0 then return nil end
+  local now = (type(time) == "function" and time()) or 0
+  if not tnum or tnum <= 0 or (now > 0 and tnum > now + 300) then return nil end
   return {
     action = action,
     ts = math.floor(tnum),
@@ -212,7 +213,7 @@ function ns.OnGuildSystemMessage(msg)
   local c = ns.FindContact and ns.FindContact(joined) or nil
   local meta = c and { level = c.level, classToken = c.classToken, guild = c.guild } or nil
   ns.RecordTeamEvent("joined", joined, meta, true)
-  if c and (c.status == ns.STATUS.CONTACTED or c.status == ns.STATUS.REPLIED) then
+  if c and not ns.TERMINAL[c.status] then
     ns.PushHistory(c, "sys", "Joined the guild")
     ns.SetStatus(c, ns.STATUS.RECRUITED, "joined guild")
   end

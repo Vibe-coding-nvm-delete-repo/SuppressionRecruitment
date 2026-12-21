@@ -176,6 +176,7 @@ local function Changed()
   if ns.ClearSplits then ns.ClearSplits() end
   if ns.RefreshUI then ns.RefreshUI() end
 end
+ns.InvalidateScanClassCache = Changed
 
 function ns.ToggleScanClass(token, on)
   local s = SuppressionRecruitmentDB.settings

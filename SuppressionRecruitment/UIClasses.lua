@@ -118,8 +118,14 @@ local function MakeClassPicker(parent, width)
     if popup:IsShown() then popup:Hide(); catcher:Hide(); return end
     if not rows then Build() end
     popup:ClearAllPoints()
-    popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
     PaintRows(rows)
+    local ph = popup:GetHeight() or 0
+    local bottom = self.GetBottom and self:GetBottom()
+    if bottom and bottom - ph - 2 < 0 then
+      popup:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 0, 2)
+    else
+      popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+    end
     popup:Show()
     catcher:Show()
   end)

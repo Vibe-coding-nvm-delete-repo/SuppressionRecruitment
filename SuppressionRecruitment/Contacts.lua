@@ -181,8 +181,8 @@ end
 -- preferences (SuppressionRecruitmentDB.zipui, shared by every Zip addon). It cannot be undone.
 -- What this session remembered about the names that are gone.
 local function ForgetSession()
-  ns.activeContact, ns.pending, ns.lastSendKey, ns.lastLoadedKey = nil, nil, nil, nil
-  for _, t in ipairs({ ns.sentAt or {}, ns.unread or {}, ns.checkState or {} }) do
+  ns.activeContact, ns.pending, ns.lastSendKey, ns.lastSendAt, ns.lastLoadedKey = nil, nil, nil, nil, nil
+  for _, t in ipairs({ ns.sentAt or {}, ns.sentHeld or {}, ns.recentOut or {}, ns.unread or {}, ns.checkState or {} }) do
     for k in pairs(t) do t[k] = nil end
   end
   ns.warnCount, ns.firstWarnAt, ns.lastScan = 0, nil, nil
@@ -197,7 +197,7 @@ function ns.ClearAll()
   local keep = {}
   for _, key in ipairs({ "quickMessages", "window", "zipui" }) do keep[key] = SuppressionRecruitmentDB and SuppressionRecruitmentDB[key] end
   SuppressionRecruitmentDB = nil
-  ns.InitDB()
+  ns.InitDB(true)
   for key, v in pairs(keep) do
     if type(v) == "table" then SuppressionRecruitmentDB[key] = v end
   end

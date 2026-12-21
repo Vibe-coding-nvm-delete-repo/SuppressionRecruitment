@@ -27,7 +27,9 @@ end
 -- Returns the strip's height.
 local function PlaceButtons(f, shown, avail)
   local strip = f.quick.strip
+  local MAX_ROWS = 3
   local x, row = 0, 0
+  local hidden = 0
   for i, m in ipairs(shown) do
     local b = strip.buttons[i]
     if not b then
@@ -44,13 +46,19 @@ local function PlaceButtons(f, shown, avail)
     b:SetWidth(w)
     b.text:SetWidth(w - 8)
     if x > 0 and x + w > avail then x, row = 0, row + 1 end
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", strip, "TOPLEFT", x, -row * (ROW_H + GAP))
-    b:Show()
-    x = x + w + GAP
+    if row >= MAX_ROWS then
+      b:Hide()
+      hidden = hidden + 1
+    else
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", strip, "TOPLEFT", x, -row * (ROW_H + GAP))
+      b:Show()
+      x = x + w + GAP
+    end
   end
   for i = #shown + 1, #strip.buttons do strip.buttons[i]:Hide() end
-  return (#shown > 0) and ((row + 1) * (ROW_H + GAP) - GAP) or 0
+  local usedRows = math.min(row + 1, MAX_ROWS)
+  return (#shown > 0) and (usedRows * (ROW_H + GAP) - GAP) or 0
 end
 
 -- Single source of truth for the detail pane's bottom stack:

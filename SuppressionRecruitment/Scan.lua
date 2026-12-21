@@ -24,6 +24,7 @@ function ns.BuildSlices()
   local step = tonumber(s.bandSize) or 5
 
   if lo < 1 then lo = 1 end
+  if lo > 200 then lo = 200 end
   if step < 1 then step = 1 end
   if hi < lo then hi = lo end
   if hi > 200 then hi = 200 end   -- a typo must not build a million slices
@@ -288,7 +289,7 @@ function ns.ResetSlices()
   if not city then return end
   ns.SetProgress(city, 0)
   ns.ClearSplits()
-  ns.Print("Slice plan reset for " .. city .. ".")
+  ns.Print("Slice plan reset for " .. ns.Sanitize(city) .. ".")
   if ns.RefreshUI then ns.RefreshUI() end
 end
 
@@ -317,6 +318,7 @@ local function FriendsWhoListener()
 end
 
 function ns.SuppressWhoWindow()
+  ns.scan.restoreToken = (ns.scan.restoreToken or 0) + 1
   SetWhoToUi(true)
   if SuppressionRecruitmentDB.settings.showBlizzardWho then return end
   local ff = FriendsWhoListener()
@@ -329,9 +331,12 @@ end
 function ns.RestoreWhoWindow()
   if not ns.scan.pausedFriends then return end
   ns.scan.pausedFriends = false
+  ns.scan.restoreToken = (ns.scan.restoreToken or 0) + 1
+  local myToken = ns.scan.restoreToken
   -- Next frame: re-registering inside the event that is being handled could
   -- still deliver this same result to the Friends window and pop it open.
   local function Give()
+    if ns.scan.restoreToken ~= myToken then return end
     local ff = FriendsWhoListener()
     if ff then ff:RegisterEvent("WHO_LIST_UPDATE") end
   end
@@ -429,14 +434,14 @@ function ns.ScanNextSlice()
     return
   end
 
-  city = MoveOnIfFinished(city)
-  local idx, slice, query, sub, pending = ChooseSlice(city, slices)
-
   local api = C_FriendList and C_FriendList.SendWho
   if type(api) ~= "function" then
     ns.Print("C_FriendList.SendWho is missing on this client. Run /sr probe.")
     return
   end
+
+  city = MoveOnIfFinished(city)
+  local idx, slice, query, sub, pending = ChooseSlice(city, slices)
 
   ns.scan.busy  = true
   ns.scan.check = nil

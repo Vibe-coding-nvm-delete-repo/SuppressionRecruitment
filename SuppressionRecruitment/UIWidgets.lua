@@ -218,10 +218,16 @@ local function WireDropdown(btn, popup, catcher, Build)
       popup:Hide(); catcher:Hide(); return
     end
     popup:ClearAllPoints()
-    popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
-    popup:SetWidth(self:GetWidth())
     popup.offset = 0
     Build()
+    local ph = popup:GetHeight() or 0
+    local bottom = self.GetBottom and self:GetBottom()
+    if bottom and bottom - ph - 2 < 0 then
+      popup:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 0, 2)
+    else
+      popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+    end
+    popup:SetWidth(self:GetWidth())
     popup:Show()
     catcher:Show()
   end)
@@ -310,6 +316,7 @@ local function MakeScroller(parent)
 
   host.offset = 0
   host.lineCount = 0
+  host.textGen = 0
   host.fs = fs
 
   local function Reflow() ScrollReflow(host) end
@@ -328,12 +335,14 @@ local function MakeScroller(parent)
     fs:SetText(text or "")
     host.lineCount = lineCount or 0
     host.offset = 0
+    host.textGen = (host.textGen or 0) + 1
+    local myGen = host.textGen
     Reflow()
     if scrollToEnd and C_Timer and C_Timer.After then
       -- Second pass once the font engine has measured, so a log lands on its
-      -- newest line. If this never runs we simply sit at the top, which is
-      -- still readable.
+      -- newest line. Guarded by generation so a later SetText is never yanked.
       C_Timer.After(0, function()
+        if host.textGen ~= myGen then return end
         host.offset = 1e6
         Reflow()
       end)
