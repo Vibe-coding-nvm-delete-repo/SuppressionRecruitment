@@ -229,7 +229,7 @@ end
 local function GuildLabel(e)
   if type(e.guild) == "string" and e.guild ~= "" then
     local g = e.guild
-    if #g > 13 then g = g:sub(1, 12) .. "." end
+    if #g > 13 then g = ns.TrimToBytes(g, 12) .. "." end
     return Sanitize(g)
   end
   return "|cff6e9e6e—|r"

@@ -357,17 +357,7 @@ local function ScanBlocked()
     ns.Print("Still waiting on the previous query.")
     return true
   end
-
-  -- The last query timed out but may still answer. Sending now would let that
-  -- late answer be credited to the new slice, so wait it out briefly.
-  if ns.scan.stale then
-    local left = 10 - (GetTime() - (ns.scan.staleAt or 0))
-    if left > 0 then
-      ns.Print(string.format("The last query may still answer. Try again in %d s.", math.ceil(left)))
-      return true
-    end
-    ns.scan.stale = false
-  end
+  ns.scan.stale = false
   return false
 end
 
@@ -444,6 +434,8 @@ function ns.ScanNextSlice()
   local idx, slice, query, sub, pending = ChooseSlice(city, slices)
 
   ns.scan.busy  = true
+  ns.scan.stale = false
+  ns.scan.lateScan = nil
   ns.scan.check = nil
   ns.scan.slice = idx          -- nil for an extra scan: it never moves the plan
   ns.scan.sub   = sub
@@ -480,18 +472,27 @@ function ns.StartScanWatchdog()
       if ns.scan.token ~= myToken then return end
       if not ns.scan.busy then return end
       ns.scan.busy = false
-      ns.scan.stale = true
-      ns.scan.staleAt = GetTime()
+      ns.scan.stale = false
+      ns.scan.lastTimedOutAt = GetTime()
       ns.RestoreWhoWindow()
       local chk = ns.scan.check
       ns.scan.check = nil
       if chk then
+        ns.scan.lateScan = nil
         ns.checkState[chk.key] = nil
         ns.Print("No answer to the online check (/who is rate limited). You can still just send.")
         if ns.RefreshUI then ns.RefreshUI() end
         return
       end
-      ns.Print("No response from the server (Who queries are rate limited). Wait a moment and click Scan again.")
+      ns.scan.lateScan = {
+        slice = ns.scan.slice,
+        sub   = ns.scan.sub,
+        band  = ns.scan.band,
+        city  = ns.scan.city,
+        plan  = ns.scan.plan,
+        at    = GetTime(),
+      }
+      ns.Print("No response from the server (Who queries are rate limited). Click Scan again anytime.")
       if ns.RefreshUI then ns.RefreshUI() end
     end)
   end

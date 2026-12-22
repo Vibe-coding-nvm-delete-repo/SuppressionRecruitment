@@ -24,7 +24,7 @@ ns.lastSyncPingAt = nil
 local function Clean(s, maxLen)
   if type(s) ~= "string" then s = tostring(s or "") end
   s = s:gsub("[|%c]", ""):gsub("^%s+", ""):gsub("%s+$", "")
-  if maxLen and #s > maxLen then s = s:sub(1, maxLen) end
+  if maxLen and #s > maxLen then s = ns.TrimToBytes(s, maxLen) end
   return s
 end
 
@@ -74,9 +74,9 @@ function ns.EncodeTeamEvent(action, ts, target, level, classToken, guild)
   local msg = table.concat({ "v1", action, t, tgt, lvl, cls, gld }, "|")
   if #msg > MAX_PAYLOAD then
     local over = #msg - MAX_PAYLOAD
-    if #gld > over then gld = gld:sub(1, #gld - over) else gld = "" end
+    if #gld > over then gld = ns.TrimToBytes(gld, #gld - over) else gld = "" end
     msg = table.concat({ "v1", action, t, tgt, lvl, cls, gld }, "|")
-    if #msg > MAX_PAYLOAD then msg = msg:sub(1, MAX_PAYLOAD) end
+    if #msg > MAX_PAYLOAD then msg = ns.TrimToBytes(msg, MAX_PAYLOAD) end
   end
   return msg
 end
@@ -208,7 +208,8 @@ end
 -- Detects "<name> has joined the guild" in English clients without breaking non-English ones.
 function ns.OnGuildSystemMessage(msg)
   if type(msg) ~= "string" or not ns.Readable(msg) then return false end
-  local joined = msg:match("^([%w%-\192-\255]+) has joined the guild%.?$")
+  local joined = msg:match("^([%w%-\192-\255][%w %-\192-\255]*) has joined the guild%.?$")
+  if joined then joined = joined:gsub("%s+$", "") end
   if not joined or joined == "" then return false end
   local c = ns.FindContact and ns.FindContact(joined) or nil
   local meta = c and { level = c.level, classToken = c.classToken, guild = c.guild } or nil

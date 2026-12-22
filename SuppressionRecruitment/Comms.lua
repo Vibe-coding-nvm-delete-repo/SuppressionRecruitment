@@ -380,7 +380,11 @@ function ns.InviteContact(contact)
     ns.Print("This client has no party invite call. Run /sr probe.")
     return false
   end
-  invite(target)
+  local ok, err = pcall(invite, target)
+  if not ok then
+    ns.Print("Could not invite " .. tostring(contact.name) .. ": " .. tostring(err))
+    return false
+  end
   ns.Print("Invited " .. tostring(contact.name) .. " to your group.")
   return true
 end
@@ -410,7 +414,11 @@ function ns.GuildInviteContact(contact)
   end
   local invite = (C_GuildInfo and C_GuildInfo.Invite) or _G.GuildInvite
   local target = contact.full or contact.name
-  invite(target)
+  local invOk, err = pcall(invite, target)
+  if not invOk then
+    ns.Print("Could not guild invite " .. tostring(contact.name) .. ": " .. tostring(err))
+    return false
+  end
   ns.PushHistory(contact, "sys", "Guild invite sent")
   if ns.RecordTeamEvent then
     ns.RecordTeamEvent("invited", contact.name, {
@@ -448,7 +456,11 @@ function ns.AddFriendContact(contact)
     ns.Print("This client has no add friend call. Run /sr probe.")
     return false
   end
-  add(target)
+  local ok, err = pcall(add, target)
+  if not ok then
+    ns.Print("Could not add " .. tostring(contact.name) .. " as a friend: " .. tostring(err))
+    return false
+  end
   ns.Print("Added " .. tostring(contact.name) .. " to your friends list.")
   return true
 end

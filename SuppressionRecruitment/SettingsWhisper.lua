@@ -120,7 +120,7 @@ local function refreshTemplate(c)
   c.prevLbl:SetText(real and ("Preview - exactly what " .. name .. " will see:")
     or "Preview - scan someone and this uses their real contact:")
   local rendered = ns.RenderTemplate(sample or { name = name, level = level }, txt)
-  if #rendered > 260 then rendered = rendered:sub(1, 260) .. " [...]" end
+  if #rendered > 260 then rendered = ns.TrimToBytes(rendered, 260) .. " [...]" end
   c.prevText:SetText(Sanitize(rendered))
   c.savedLbl:SetText("|cff7fe07fSaved|r")
 end

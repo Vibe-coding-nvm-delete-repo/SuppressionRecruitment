@@ -222,7 +222,7 @@ local function WireDropdown(btn, popup, catcher, Build)
     Build()
     local ph = popup:GetHeight() or 0
     local bottom = self.GetBottom and self:GetBottom()
-    if bottom and bottom - ph - 2 < 0 then
+    if ns.Readable(bottom, ph) and type(bottom) == "number" and type(ph) == "number" and bottom - ph - 2 < 0 then
       popup:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 0, 2)
     else
       popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)

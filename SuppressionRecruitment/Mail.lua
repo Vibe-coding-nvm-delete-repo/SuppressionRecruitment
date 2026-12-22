@@ -398,10 +398,12 @@ function ns.ScanInbox()
   local found = 0
   for i = 1, n do
     local _, _, sender, subject, money, _, daysLeft, hasItem, _, wasReturned = GetInboxHeaderInfo(i)
-    local items = (ns.Readable(hasItem) and (tonumber(hasItem) or (hasItem and 1))) or 0
-    local hasGift = (not wasReturned) and ((tonumber(money) or 0) > 0 or items > 0)
-    local c = ns.Readable(sender, subject, money) and MailedContact(sender, hasGift) or nil
-    if c and NoteMail(c, subject, money, wasReturned, items, ns.Readable(daysLeft) and daysLeft or nil) then found = found + 1 end
+    if ns.Readable(sender, subject, money, wasReturned) then
+      local items = (ns.Readable(hasItem) and (tonumber(hasItem) or (hasItem and 1))) or 0
+      local hasGift = (not wasReturned) and ((tonumber(money) or 0) > 0 or items > 0)
+      local c = MailedContact(sender, hasGift)
+      if c and NoteMail(c, subject, money, wasReturned, items, ns.Readable(daysLeft) and daysLeft or nil) then found = found + 1 end
+    end
   end
   if found > 0 and ns.RefreshUI then ns.RefreshUI() end
 end

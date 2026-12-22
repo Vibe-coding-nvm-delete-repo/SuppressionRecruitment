@@ -16,7 +16,7 @@ local CEIL = { minLevel = 200, maxLevel = 200 }
 local function checked(key, text)
   local raw = (tostring(text or "")):gsub("%s+", "")
   local v = tonumber(raw)
-  if not v then return nil end
+  if not v or v ~= v or v == math.huge or v == -math.huge then return nil end
   v = math.max(FLOOR[key] or 0, math.floor(v))
   if CEIL[key] then v = math.min(CEIL[key], v) end
   return v

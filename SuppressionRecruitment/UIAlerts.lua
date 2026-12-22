@@ -139,7 +139,8 @@ end
 local function Truncate(s, maxLen)
   s = tostring(s or "")
   if #s <= maxLen then return s end
-  return s:sub(1, maxLen - 3) .. "..."
+  if maxLen <= 3 then return ns.TrimToBytes(s, maxLen) end
+  return ns.TrimToBytes(s, maxLen - 3) .. "..."
 end
 
 ----------------------------------------------------------------------

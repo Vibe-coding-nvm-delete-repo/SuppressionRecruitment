@@ -31,15 +31,22 @@ local function load(c)
   for _, cb in ipairs(c.switches) do cb:Refresh() end
 end
 
+local function isFinite(v)
+  return type(v) == "number" and v == v and v < math.huge and v > -math.huge
+end
+
 local function commitNumbers(c)
   local s = SuppressionRecruitmentDB.settings
   local threshText = c.threshBox:GetText() or ""
   if threshText ~= c.loadedThreshText then
     local silver = tonumber(threshText)
-    if silver and silver >= 0 then s.postTradeBigThreshold = math.floor(silver) * 100 end
+    if isFinite(silver) and silver >= 0 then
+      local copper = math.floor(silver) * 100
+      if isFinite(copper) then s.postTradeBigThreshold = copper end
+    end
   end
   local hideSec = tonumber(c.hideBox:GetText())
-  if hideSec and hideSec >= 0 then s.postTradeAutoHideSec = math.floor(hideSec) end
+  if isFinite(hideSec) and hideSec >= 0 then s.postTradeAutoHideSec = math.floor(hideSec) end
 end
 
 function ns.SettingsCloseout(page)
@@ -74,12 +81,12 @@ function ns.SettingsCloseout(page)
   S.Label(page, "Big-tip threshold (silver):", 0, 318, WHITE)
   c.threshBox = S.Input(page, 64, 150, 314, 6)
   c.threshBox:SetScript("OnEnterPressed", function(self) self:ClearFocus(); commitNumbers(c); load(c) end)
-  c.threshBox:SetScript("OnEscapePressed", function(self) self:ClearFocus(); commitNumbers(c); load(c) end)
+  c.threshBox:SetScript("OnEscapePressed", function(self) self:ClearFocus(); load(c) end)
 
   S.Label(page, "Auto-hide (sec, 0=stay):", 236, 318, WHITE)
   c.hideBox = S.Input(page, 54, 378, 314, 4)
   c.hideBox:SetScript("OnEnterPressed", function(self) self:ClearFocus(); commitNumbers(c); load(c) end)
-  c.hideBox:SetScript("OnEscapePressed", function(self) self:ClearFocus(); commitNumbers(c); load(c) end)
+  c.hideBox:SetScript("OnEscapePressed", function(self) self:ClearFocus(); load(c) end)
 
   S.Button(page, "Preview Trade Toast", 148, 0, 352, function()
     local sample = { key = "sample", name = "Generous", classToken = "PALADIN", level = 60 }

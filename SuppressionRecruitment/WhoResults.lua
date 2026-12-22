@@ -27,14 +27,16 @@ local function ReadWho(index)
   if a == nil then return nil end
 
   if type(a) == "table" then
-    -- A hidden field means the whole entry is skipped (it cannot be matched or stored).
+    -- Keep required fields (identity, level, class fields, zone) gated together
+    -- per WoW Forever secret-value contract; optional guild/race/classID are guarded individually.
     if not ns.Readable(a.fullName, a.name, a.level, a.classStr, a.class, a.area, a.zone, a.classFile,
-      a.filename, a.classToken, a.raceStr, a.classID) then return false end
+      a.filename, a.classToken) then return false end
     -- WhoInfo: fullName, fullGuildName, level, raceStr, classStr, area, ...
     local name  = a.fullName or a.name
     local zone  = a.area or a.zone
     local cls   = a.classStr or a.class
-    local token = ns.ClassToken(a.classFile, a.classToken, a.filename, cls, a.classID)
+    local cid   = ns.Readable(a.classID) and a.classID or nil
+    local token = ns.ClassToken(a.classFile, a.classToken, a.filename, cls, cid)
     local guild = ns.Readable(a.fullGuildName, a.guild) and (a.fullGuildName or a.guild) or nil
     if guild == "" then guild = nil end
     local race  = ns.Readable(a.raceStr, a.race) and (a.raceStr or a.race) or nil
@@ -53,6 +55,7 @@ end
 -- ("nonlatin", "known", "guildless", "guilded") or nil.
 local function HarvestOne(i, selfShort)
   local name, level, classToken, classStr, zone, guild, race = ReadWho(i)
+  if name == false then return "hidden" end
   if not name or name == "" then return nil end
   local short = ns.ShortName(name)
   local isSelf = selfShort and short and ns.StrLower(short) == selfShort
@@ -99,7 +102,7 @@ function ns.Harvest()
   -- tonumber's base argument and throws "base out of range". Capture them
   -- explicitly and use the second as the real truncation signal.
   local shownRaw, matchedRaw = C.GetNumWhoResults()
-  if not ns.Readable(shownRaw, matchedRaw) then return 0, 0, nil end -- hidden counts: nothing to read
+  if not ns.Readable(shownRaw, matchedRaw) then return 0, 0, nil, 0, nil, 0, true end -- hidden counts: nothing to read
   local shown   = tonumber(shownRaw) or 0
   local matched = tonumber(matchedRaw)
   -- Truncation means the server matched MORE than it returned. Equal is a
@@ -109,7 +112,7 @@ function ns.Harvest()
   local added = 0
   local skipped = 0
   local autoArchived = 0
-  local skipCounts = { nonlatin = 0, known = 0, guildless = 0, guilded = 0 }
+  local skipCounts = { nonlatin = 0, known = 0, guildless = 0, guilded = 0, hidden = 0 }
   local selfShort = ns.selfName and ns.StrLower(ns.selfName) or nil
 
   for i = 1, shown do
@@ -121,7 +124,7 @@ function ns.Harvest()
       skipCounts[result] = skipCounts[result] + 1
     end
   end
-  return added, shown, matched, skipped, skipCounts, autoArchived
+  return added, shown, matched, skipped, skipCounts, autoArchived, false
 end
 
 -- Dumps what this client actually gives us for one Who entry, so the field
@@ -185,14 +188,8 @@ function ns.CheckContact(c)
     ns.Print("Still waiting on the previous /who.")
     return false
   end
-  if ns.scan.stale then
-    local left = 10 - (GetTime() - (ns.scan.staleAt or 0))
-    if left > 0 then
-      ns.Print(string.format("The last /who may still answer. Try again in %d s.", math.ceil(left)))
-      return false
-    end
-    ns.scan.stale = false
-  end
+  ns.scan.stale = false
+  ns.scan.lateScan = nil
   local api = C_FriendList and C_FriendList.SendWho
   if type(api) ~= "function" then
     ns.Print("C_FriendList.SendWho is missing on this client. Run /sr probe.")
@@ -277,6 +274,12 @@ local function FinishCheck(chk)
     return
   end
 
+  if ns.scan.lastTimedOutAt and (GetTime() - ns.scan.lastTimedOutAt) <= 15 then
+    ns.checkState[c.key] = nil
+    ns.Print(string.format("Previous /who timed out; skipped offline mark for %s.", tostring(c.name)))
+    return
+  end
+
   ns.checkState[c.key] = "offline"
   -- A whisper that went through in the meantime proves they are online.
   if c.status ~= chk.status then return end
@@ -328,8 +331,14 @@ local function CreditSlice(city, idx, sub, samePlan)
   if sub and q and q[1] == sub then table.remove(q, 1) end
 end
 
-local function ScanMessage(label, total, added, skipped, splitNote, skipCounts, autoArchived)
-  local msg = string.format("%s: %d result(s), %d new name(s).", label, total or 0, added or 0)
+local function ScanMessage(label, total, added, skipped, splitNote, skipCounts, autoArchived, hiddenCounts, isLate)
+  local msg
+  if hiddenCounts then
+    msg = string.format("%s: /who counts hidden by client, 0 new name(s).", label)
+  else
+    msg = string.format("%s: %d result(s), %d new name(s).", label, total or 0, added or 0)
+  end
+  if isLate then msg = msg .. " (late reply)" end
   if autoArchived and autoArchived > 0 then
     msg = msg .. string.format(" Auto-archived %d guilded.", autoArchived)
   end
@@ -340,6 +349,7 @@ local function ScanMessage(label, total, added, skipped, splitNote, skipCounts, 
       if (skipCounts.known or 0) > 0 then parts[#parts + 1] = string.format("%d known", skipCounts.known) end
       if (skipCounts.guildless or 0) > 0 then parts[#parts + 1] = string.format("%d guildless", skipCounts.guildless) end
       if (skipCounts.guilded or 0) > 0 then parts[#parts + 1] = string.format("%d guilded", skipCounts.guilded) end
+      if (skipCounts.hidden or 0) > 0 then parts[#parts + 1] = string.format("%d hidden", skipCounts.hidden) end
     end
     if #parts > 0 then
       msg = msg .. " Skipped " .. table.concat(parts, ", ") .. "."
@@ -351,50 +361,108 @@ local function ScanMessage(label, total, added, skipped, splitNote, skipCounts, 
   return msg
 end
 
+local LATE_WINDOW = 15
+
+-- True when every readable /who entry strictly matches a slice's city, level band,
+-- and optional class (requiring at least one readable entry). Rejects empty,
+-- hidden-only, nil-field, or partially mismatched replies so a late reply from a
+-- timed-out query or broader manual /who can never hijack or falsely credit a slice.
+local function WhoMatchesSlice(city, band, sub)
+  local C = C_FriendList
+  if not (C and type(C.GetNumWhoResults) == "function") then return false end
+  local shownRaw = C.GetNumWhoResults()
+  if not ns.Readable(shownRaw) then return false end
+  local shown = tonumber(shownRaw) or 0
+  if shown <= 0 then return false end
+  local wantClass = sub and sub.class and ns.ClassToken(sub.class) or nil
+  local sawReadable = false
+  for i = 1, shown do
+    local name, level, classToken, _, zone = ReadWho(i)
+    if name and name ~= "" then
+      sawReadable = true
+      if city and (not zone or zone ~= city) then return false end
+      if band and (not level or level < band[1] or level > band[2]) then return false end
+      if wantClass and (not classToken or classToken ~= wantClass) then return false end
+    end
+  end
+  return sawReadable
+end
+
 function ns.OnWhoListUpdate()
-  -- A /who the player ran by hand also fires this, and so does a late answer
-  -- to a query that already timed out. Neither is ours to harvest. The late
-  -- answer has now arrived, so the next scan no longer needs to wait for it.
+  local late = nil
+  local now = GetTime()
   if not ns.scan.busy then
     ns.scan.stale = false
-    return
+    local ls = ns.scan.lateScan
+    ns.scan.lateScan = nil
+    -- Only recover a timed-out slice scan whose returned rows strictly match
+    -- that slice (never a manual /who or an unrelated late reply, and never
+    -- advance slice progress on a late reply).
+    if ls and ls.at and (now - ls.at) <= LATE_WINDOW and WhoMatchesSlice(ls.city, ls.band, ls.sub) then
+      late = ls
+    else
+      return
+    end
   end
 
-  ns.scan.token = (ns.scan.token or 0) + 1 -- cancels the watchdog
-  ns.scan.busy = false
-  ns.RestoreWhoWindow()
+  local idx, sub, band, city, samePlan
+  if late then
+    idx, sub, band, city = late.slice, late.sub, late.band, late.city
+    samePlan = late.plan == ns.PlanKey()
+  else
+    local chk = ns.scan.check
+    local recentTimeout = ns.scan.lastTimedOutAt and (now - ns.scan.lastTimedOutAt) <= LATE_WINDOW
+    if recentTimeout then
+      if chk then
+        -- While a prior timeout is still inside the late-reply window, only
+        -- consume a reply that actually contains the checked player.
+        local shown = ResultCounts()
+        local found = shown and FindInAnswer(shown, chk) or false
+        if not found then return end
+      else
+        -- Fail closed: empty, hidden, or mismatched replies cannot hijack the
+        -- active slice or cancel its watchdog.
+        if not WhoMatchesSlice(ns.scan.city, ns.scan.band, ns.scan.sub) then return end
+      end
+    end
 
-  local chk = ns.scan.check
-  if chk then
-    ns.scan.check = nil
-    FinishCheck(chk)
-    if ns.RefreshUI then ns.RefreshUI() end
-    return
+    ns.scan.token = (ns.scan.token or 0) + 1 -- cancels the watchdog
+    ns.scan.busy = false
+    ns.RestoreWhoWindow()
+
+    if chk then
+      ns.scan.check = nil
+      FinishCheck(chk)
+      if ns.RefreshUI then ns.RefreshUI() end
+      return
+    end
+
+    idx  = ns.scan.slice
+    sub  = ns.scan.sub
+    band = ns.scan.band
+    city = ns.scan.city
+    samePlan = ns.scan.plan == ns.PlanKey()
   end
 
-  local idx  = ns.scan.slice
-  local sub  = ns.scan.sub
-  local band = ns.scan.band
-  local city = ns.scan.city
-  local samePlan = ns.scan.plan == ns.PlanKey()
+  local added, total, matched, skipped, skipCounts, autoArchived, hiddenCounts = ns.Harvest()
 
-  local added, total, matched, skipped, skipCounts, autoArchived = ns.Harvest()
-
-  CreditSlice(city, idx, sub, samePlan)
+  if not hiddenCounts and not late then
+    CreditSlice(city, idx, sub, samePlan)
+  end
 
   -- Full answer: queue smaller scans for the rest of this band.
   local cap = tonumber(SuppressionRecruitmentDB.settings.whoCapWarning) or 50
-  local full = matched or (total or 0) >= cap
+  local full = (not hiddenCounts) and (not late) and (matched or (total or 0) >= cap)
   local splitNote
   if full and city and band and samePlan then splitNote = QueueBandSplits(city, band, sub) end
 
   ns.lastScan = {
     added = added, total = total, matched = matched, skipped = skipped, skipCounts = skipCounts,
-    autoArchived = autoArchived,
+    autoArchived = autoArchived, hiddenCounts = hiddenCounts,
     city = city, slice = idx, at = time(),
   }
 
-  ns.Print(ScanMessage(ScanLabel(idx, band, sub), total, added, skipped, splitNote, skipCounts, autoArchived))
+  ns.Print(ScanMessage(ScanLabel(idx, band, sub), total, added, skipped, splitNote, skipCounts, autoArchived, hiddenCounts, late ~= nil))
 
   if ns.RefreshUI then ns.RefreshUI() end
 end
